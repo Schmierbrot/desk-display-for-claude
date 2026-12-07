@@ -1,0 +1,44 @@
+# Prüft bei jedem Push und Pull Request:
+#   • Sitzungserkennung (Desktop-App, Terminal, Cloud, Wartezustand) an nachgebauten Protokollen
+#     – mit der Mac-App auf macOS und der Windows-App auf echtem Windows
+#   • dass alle Oberflächentexte eine englische Übersetzung haben
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  translations:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Übersetzungen vollständig?
+        run: |
+          python3 scripts/i18n.py extract
+          python3 scripts/i18n.py check
+
+  mac:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bauen
+        working-directory: mac
+        run: swift build -c release
+      - name: Sitzungserkennung testen
+        working-directory: mac
+        run: .build/release/ClaudeDisplay --parser-test ../tests/fixtures
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: "8.0.x" }
+      - name: Bauen
+        working-directory: windows
+        run: dotnet build -c Release -v q
+      - name: Sitzungserkennung testen
+        working-directory: windows
+        run: dotnet bin/Release/net8.0/ClaudeDisplay.dll --parser-test ../tests/fixtures

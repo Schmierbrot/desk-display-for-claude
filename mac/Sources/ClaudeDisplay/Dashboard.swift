@@ -169,7 +169,7 @@ struct DashboardView: View {
             HStack(spacing: 11) {
                 AppMark(size: 28, spinning: engine.session != nil)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text("Claude Display").font(DS.font(17, .bold))
+                    Text(tr("Claude Display")).font(DS.font(17, .bold))
                     Text(subtitle).font(DS.font(11.5)).foregroundStyle(.secondary).lineLimit(1)
                 }
                 Spacer()
@@ -179,14 +179,14 @@ struct DashboardView: View {
             StatusChip(status: engine.status)
             VStack(spacing: 12) {
                 brightness
-                Toggle(isOn: $settings.enabled) { Text("Display ansteuern").font(DS.font(12.5, .medium)) }
+                Toggle(isOn: $settings.enabled) { Text(tr("Display ansteuern")).font(DS.font(12.5, .medium)) }
                     .toggleStyle(.switch).controlSize(.small)
                     .onChange(of: settings.enabled) { Engine.shared.settingsChanged() }
             }
             .glass(14)
             Spacer()
             HStack {
-                Button { SettingsWindow.show() } label: { Label("Einstellungen", systemImage: "slider.horizontal.3") }
+                Button { SettingsWindow.show() } label: { Label(tr("Einstellungen"), systemImage: "slider.horizontal.3") }
                     .buttonStyle(NeonButtonStyle(prominent: false))
                 Spacer()
             }
@@ -197,7 +197,7 @@ struct DashboardView: View {
     }
 
     private var subtitle: String {
-        if settings.host.isEmpty { return "Noch kein Display eingerichtet" }
+        if settings.host.isEmpty { return tr("Noch kein Display eingerichtet") }
         if let d = engine.device { return "\(d.ip) · Firmware \(d.version)" }
         return settings.host
     }
@@ -226,7 +226,7 @@ struct DashboardView: View {
             sessionHero
             HStack(spacing: 14) {
                 LimitCard(title: "5 Stunden", window: engine.usage?.five)
-                LimitCard(title: "Woche", window: engine.usage?.week)
+                LimitCard(title: tr("Woche"), window: engine.usage?.week)
             }
             UsageHistoryCard()
         }
@@ -234,23 +234,23 @@ struct DashboardView: View {
 
     private var greeting: String {
         let h = Calendar.current.component(.hour, from: Date())
-        return h < 11 ? "Guten Morgen" : h < 18 ? "Hallo" : "Guten Abend"
+        return h < 11 ? tr("Guten Morgen") : h < 18 ? tr("Hallo") : tr("Guten Abend")
     }
 
     @ViewBuilder private var banners: some View {
         if !claude.isConnected, claude.state != .checking {
-            banner(icon: "person.crop.circle.badge.exclamationmark", text: "Claude ist nicht verbunden – ohne Login gibt es kein Nutzungslimit.",
-                   action: "Verbinden") { SetupWindow.show() }
+            banner(icon: "person.crop.circle.badge.exclamationmark", text: tr("Claude ist nicht verbunden – ohne Login gibt es kein Nutzungslimit."),
+                   action: tr("Verbinden")) { SetupWindow.show() }
         }
         if settings.host.isEmpty {
-            banner(icon: "display.trianglebadge.exclamationmark", text: "Noch kein Display eingerichtet.", action: "Einrichten") { SetupWindow.show() }
+            banner(icon: "display.trianglebadge.exclamationmark", text: tr("Noch kein Display eingerichtet."), action: tr("Einrichten")) { SetupWindow.show() }
         }
         if updater.appUpdate, let v = updater.latest?.appVersion {
-            banner(icon: "arrow.down.circle.fill", text: "Version \(v) ist verfügbar.", action: "Aktualisieren") {
+            banner(icon: "arrow.down.circle.fill", text: tr("Version %@ ist verfügbar.", "\(v)"), action: tr("Aktualisieren")) {
                 Task { await Updater.shared.installApp() }
             }
         } else if updater.firmwareUpdate(device: engine.device?.version), let v = updater.latest?.firmwareVersion {
-            banner(icon: "cpu", text: "Display-Firmware \(v) ist verfügbar.", action: "Aufspielen") {
+            banner(icon: "cpu", text: tr("Display-Firmware %@ ist verfügbar.", "\(v)"), action: tr("Aufspielen")) {
                 Task { await Updater.shared.installFirmware() }
             }
         }
@@ -270,9 +270,14 @@ struct DashboardView: View {
         let t = settings.appTheme
         if let s = engine.session {
             VStack(alignment: .leading, spacing: 14) {
+                // Wartet Claude auf dich, zeigt das Dashboard es wie das Display in der Warnfarbe
+                let col = s.waiting ? AppSettings.shared.displayTheme.warn.color : t.accent2.color
                 HStack {
-                    Circle().fill(t.accent2.color).frame(width: 8, height: 8).shadow(color: t.accent2.color, radius: 5)
-                    Text("ARBEITET").font(DS.font(11, .bold)).tracking(1.2).foregroundStyle(t.accent2.color)
+                    Circle().fill(col).frame(width: 8, height: 8).shadow(color: col, radius: 5)
+                    Text(s.waiting ? tr("WARTET AUF DICH") : tr("ARBEITET")).font(DS.font(11, .bold)).tracking(1.2).foregroundStyle(col)
+                    if s.waiting, let a = s.activity {
+                        Text(localizedActivity(a)).font(DS.font(11)).foregroundStyle(.secondary).lineLimit(1)
+                    }
                     Spacer()
                     Text(Renderer.fmtTimer(s.secs)).font(DS.font(15, .semibold)).monospacedDigit().foregroundStyle(.secondary)
                 }
@@ -293,8 +298,8 @@ struct DashboardView: View {
         } else {
             VStack(spacing: 10) {
                 Image(systemName: "moon.zzz.fill").font(DS.sys(size: 30)).foregroundStyle(t.gradient)
-                Text("Gerade läuft keine Claude-Sitzung").font(DS.font(16, .semibold))
-                Text("Sobald Claude Code arbeitet, siehst du hier Fortschritt und Schritte.")
+                Text(tr("Gerade läuft keine Claude-Sitzung")).font(DS.font(16, .semibold))
+                Text(tr("Sobald Claude Code arbeitet, siehst du hier Fortschritt und Schritte."))
                     .font(DS.font(12.5)).foregroundStyle(.secondary).multilineTextAlignment(.center)
             }
             .frame(maxWidth: .infinity).padding(.vertical, 22)

@@ -23,8 +23,8 @@ public sealed class LayoutEditorWindow : Window
     readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromSeconds(1) };
     Button undoBtn = null!, redoBtn = null!, activeTab = null!, idleTab = null!;
 
-    static readonly SessionInfo SampleSession = new("Mein Projekt", 754,
-        [new("a", "completed"), new("b", "completed"), new("Tests schreiben", "in_progress"), new("d", "pending")], null, 1);
+    static readonly SessionInfo SampleSession = new(Lang.Tr("Mein Projekt"), 754,
+        [new("a", "completed"), new("b", "completed"), new(Lang.Tr("Tests schreiben"), "in_progress"), new("d", "pending")], null, 1);
     static readonly Usage SampleUsage = new(new(42, DateTime.UtcNow.AddHours(2)), new(67, DateTime.UtcNow.AddHours(47)), null);
 
     static LayoutEditorWindow? open;
@@ -45,7 +45,7 @@ public sealed class LayoutEditorWindow : Window
 
     public LayoutEditorWindow(string? select = null, bool idleView = false)
     {
-        Title = "Claude Display – Display-Layout";
+        Title = Lang.Tr("Claude Display – Display-Layout");
         Icon = Look.AppIcon;
         Look.Size(this, 1060, 720, 960, 680, track: false);
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
@@ -72,7 +72,7 @@ public sealed class LayoutEditorWindow : Window
             BoxShadow = new BoxShadows(new BoxShadow { OffsetY = 6, Blur = 26, Color = Color.FromArgb(80, Look.Accent.R, Look.Accent.G, Look.Accent.B) }),
             Child = canvas, HorizontalAlignment = HorizontalAlignment.Center,
         };
-        var hint = Look.Tx("Änderungen erscheinen sofort auf deinem Display. Alt beim Ziehen = ohne Einrasten.", 11.5, color: Look.Secondary);
+        var hint = Look.Tx(Lang.Tr("Änderungen erscheinen sofort auf deinem Display. Alt beim Ziehen = ohne Einrasten."), 11.5, color: Look.Secondary);
         hint.HorizontalAlignment = HorizontalAlignment.Center;
         root.Children.Add(new StackPanel { Spacing = 12, VerticalAlignment = VerticalAlignment.Top, Children = { frame, hint } });
         Content = Look.NeonBackground(root);
@@ -89,14 +89,14 @@ public sealed class LayoutEditorWindow : Window
     Control Toolbar()
     {
         var titles = new StackPanel { Spacing = 2, Children = {
-            Look.Tx("Display-Layout", 22, FontWeight.Bold),
-            Look.Tx("Ziehen zum Verschieben · Griffe zum Skalieren · Pfeiltasten für Feinarbeit", 11.5, color: Look.Secondary) } };
-        activeTab = Tab("Arbeitet", () => { idle = false; selected = null; Changed(save: false); });
-        idleTab = Tab("Bereit", () => { idle = true; selected = null; Changed(save: false); });
-        undoBtn = Look.IconButton("↶", "Rückgängig (Strg+Z)", Undo);
-        redoBtn = Look.IconButton("↷", "Wiederholen (Strg+Y)", Redo);
-        var presets = new ComboBox { Width = 170, PlaceholderText = "Vorlage laden …",
-            ItemsSource = LayoutPresets.All.Select(p => p.Name).Append("Nur diese Ansicht zurücksetzen").ToList() };
+            Look.Tx(Lang.Tr("Display-Layout"), 22, FontWeight.Bold),
+            Look.Tx(Lang.Tr("Ziehen zum Verschieben · Griffe zum Skalieren · Pfeiltasten für Feinarbeit"), 11.5, color: Look.Secondary) } };
+        activeTab = Tab(Lang.Tr("Arbeitet"), () => { idle = false; selected = null; Changed(save: false); });
+        idleTab = Tab(Lang.Tr("Bereit"), () => { idle = true; selected = null; Changed(save: false); });
+        undoBtn = Look.IconButton("↶", Lang.Tr("Rückgängig (Strg+Z)"), Undo);
+        redoBtn = Look.IconButton("↷", Lang.Tr("Wiederholen (Strg+Y)"), Redo);
+        var presets = new ComboBox { Width = 170, PlaceholderText = Lang.Tr("Vorlage laden …"),
+            ItemsSource = LayoutPresets.All.Select(p => p.Name).Append(Lang.Tr("Nur diese Ansicht zurücksetzen")).ToList() };
         presets.SelectionChanged += (_, _) =>
         {
             int i = presets.SelectedIndex;
@@ -163,7 +163,7 @@ public sealed class LayoutEditorWindow : Window
         var add = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(0, 8, 0, 0), Children = {
             Look.NeonButton("+ Text", () => AddCustom(WidgetKind.Label), false),
             Look.NeonButton("+ Linie", () => AddCustom(WidgetKind.Line), false) } };
-        side.Children.Add(Card("Elemente", list, add));
+        side.Children.Add(Card(Lang.Tr("Elemente"), list, add));
         if (Selected is { } sel) side.Children.Add(Inspector(sel));
     }
 
@@ -180,7 +180,7 @@ public sealed class LayoutEditorWindow : Window
         string name = item.Kind == WidgetKind.Label && !string.IsNullOrEmpty(item.Text) ? $"„{item.Text}“" : WidgetInfo.Label(item.Kind);
         var eye = new Button { Content = item.Visible ? "◉" : "○", Width = 30, Height = 26, Padding = new Thickness(0), Background = Brushes.Transparent,
             BorderThickness = new Thickness(0), HorizontalContentAlignment = HorizontalAlignment.Center, Foreground = Look.B(item.Visible ? Look.Text : Look.Secondary) };
-        ToolTip.SetTip(eye, item.Visible ? "Ausblenden" : "Einblenden");
+        ToolTip.SetTip(eye, item.Visible ? Lang.Tr("Ausblenden") : Lang.Tr("Einblenden"));
         eye.Click += (_, e) =>
         {
             e.Handled = true;
@@ -213,11 +213,11 @@ public sealed class LayoutEditorWindow : Window
         {
             // Zahlenfelder bauen die Seitenleiste nicht neu – sonst verliert das Feld beim Tippen den Fokus
             Pair(Num("X", item.X, v => Edit(i => i.X = v, false)), Num("Y", item.Y, v => Edit(i => i.Y = v, false))),
-            Pair(Num("Breite", item.W, v => Edit(i => i.W = v, false)), Num("Höhe", item.H, v => Edit(i => i.H = v, false))),
+            Pair(Num(Lang.Tr("Breite"), item.W, v => Edit(i => i.W = v, false)), Num(Lang.Tr("Höhe"), item.H, v => Edit(i => i.H = v, false))),
         };
         if (item.Kind == WidgetKind.Label)
         {
-            var tb = new TextBox { Text = item.Text ?? "", Watermark = "Text" };
+            var tb = new TextBox { Text = item.Text ?? "", Watermark = Lang.Tr("Text") };
             tb.TextChanged += (_, _) => { if (Selected is { } s && s.Text != tb.Text) { s.Text = tb.Text; S.Save(); canvas.Refresh(Preview()); } };
             rows.Add(tb);
         }
@@ -232,7 +232,7 @@ public sealed class LayoutEditorWindow : Window
                 b.Click += (_, _) => Edit(i => i.Align = a);
                 al.Children.Add(b);
             }
-            rows.Add(new StackPanel { Spacing = 4, Children = { Look.Tx("Ausrichtung", 11, FontWeight.SemiBold, Look.Secondary), al } });
+            rows.Add(new StackPanel { Spacing = 4, Children = { Look.Tx(Lang.Tr("Ausrichtung"), 11, FontWeight.SemiBold, Look.Secondary), al } });
         }
         if (item.IsCustom)
         {
@@ -240,14 +240,14 @@ public sealed class LayoutEditorWindow : Window
             var cb = new ComboBox { ItemsSource = roles.Select(WidgetInfo.Label).ToList(), Width = 160,
                 SelectedIndex = Array.IndexOf(roles, item.Color ?? (item.Kind == WidgetKind.Line ? ColorRole.Edge : ColorRole.Text)) };
             cb.SelectionChanged += (_, _) => { if (cb.SelectedIndex >= 0) Edit(i => i.Color = roles[cb.SelectedIndex]); };
-            rows.Add(new StackPanel { Spacing = 4, Children = { Look.Tx("Farbe", 11, FontWeight.SemiBold, Look.Secondary), cb } });
+            rows.Add(new StackPanel { Spacing = 4, Children = { Look.Tx(Lang.Tr("Farbe"), 11, FontWeight.SemiBold, Look.Secondary), cb } });
         }
         var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = {
-            Look.IconButton("⤒", "Nach vorne", () => Reorder(true)),
-            Look.IconButton("⤓", "Nach hinten", () => Reorder(false)),
-            Look.IconButton("↔", "Waagerecht zentrieren", () => Edit(i => i.X = (240 - i.W) / 2)),
-            item.IsCustom ? Look.NeonButton("Entfernen", RemoveSelected, false)
-                          : Look.NeonButton("Ausblenden", () => { Edit(i => i.Visible = false); selected = null; Changed(save: false); }, false) } };
+            Look.IconButton("⤒", Lang.Tr("Nach vorne"), () => Reorder(true)),
+            Look.IconButton("⤓", Lang.Tr("Nach hinten"), () => Reorder(false)),
+            Look.IconButton("↔", Lang.Tr("Waagerecht zentrieren"), () => Edit(i => i.X = (240 - i.W) / 2)),
+            item.IsCustom ? Look.NeonButton(Lang.Tr("Entfernen"), RemoveSelected, false)
+                          : Look.NeonButton(Lang.Tr("Ausblenden"), () => { Edit(i => i.Visible = false); selected = null; Changed(save: false); }, false) } };
         rows.Add(actions);
         var hint = Look.Tx(Hint(item.Kind), 11, color: Look.Secondary);
         hint.TextWrapping = TextWrapping.Wrap;
@@ -272,11 +272,11 @@ public sealed class LayoutEditorWindow : Window
 
     static string Hint(WidgetKind k) => k switch
     {
-        WidgetKind.Ring => "Der Ring passt sich der kürzeren Seite an.",
-        WidgetKind.Name or WidgetKind.Step => "Die Höhe bestimmt die Schriftgröße, die Breite den Zeilenumbruch.",
-        WidgetKind.Limit5 or WidgetKind.LimitWeek => "Die Höhe bestimmt die Größe von Zahl, Text und Balken.",
-        WidgetKind.Line => "Waagerecht oder senkrecht – je nachdem, ob Breite oder Höhe größer ist.",
-        _ => "Die Höhe bestimmt die Schriftgröße. Wird der Text zu breit, schrumpft er.",
+        WidgetKind.Ring => Lang.Tr("Der Ring passt sich der kürzeren Seite an."),
+        WidgetKind.Name or WidgetKind.Step => Lang.Tr("Die Höhe bestimmt die Schriftgröße, die Breite den Zeilenumbruch."),
+        WidgetKind.Limit5 or WidgetKind.LimitWeek => Lang.Tr("Die Höhe bestimmt die Größe von Zahl, Text und Balken."),
+        WidgetKind.Line => Lang.Tr("Waagerecht oder senkrecht – je nachdem, ob Breite oder Höhe größer ist."),
+        _ => Lang.Tr("Die Höhe bestimmt die Schriftgröße. Wird der Text zu breit, schrumpft er."),
     };
 
     // ---- Ändern --------------------------------------------------------------
@@ -352,7 +352,7 @@ public sealed class LayoutEditorWindow : Window
     {
         var id = kind.ToString().ToLowerInvariant() + "-" + Guid.NewGuid().ToString("N")[..8];
         var item = kind == WidgetKind.Label
-            ? new LayoutItem(WidgetKind.Label, 40, 100, 160, 22, align: TextAlign.Center, id: id, text: "Hallo", color: ColorRole.Text)
+            ? new LayoutItem(WidgetKind.Label, 40, 100, 160, 22, align: TextAlign.Center, id: id, text: Lang.Tr("Hallo"), color: ColorRole.Text)
             : new LayoutItem(WidgetKind.Line, 20, 120, 200, 2, id: id, color: ColorRole.Edge);
         Commit(l => (idle ? l.Idle : l.Active).Add(item));
         selected = id;

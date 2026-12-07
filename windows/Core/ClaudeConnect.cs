@@ -69,7 +69,7 @@ public sealed class ClaudeConnect
                     : new ProcessStartInfo("/bin/bash", "-c \"curl -fsSL https://claude.ai/install.sh | bash\"");
                 using var p = Process.Start(psi)!;
                 p.WaitForExit();
-                if (CliPath() != null) Refresh(); else Set(ClaudeState.Failed, "Installation fehlgeschlagen");
+                if (CliPath() != null) Refresh(); else Set(ClaudeState.Failed, Lang.Tr("Installation fehlgeschlagen"));
             }
             catch (Exception e) { Set(ClaudeState.Failed, e.Message); }
         });

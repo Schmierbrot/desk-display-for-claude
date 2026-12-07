@@ -56,13 +56,13 @@ struct LayoutEditorView: View {
     private var toolbar: some View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("Display-Layout").font(DS.font(22, .bold))
-                Text("Ziehen zum Verschieben · Griffe zum Skalieren · Pfeiltasten für Feinarbeit")
+                Text(tr("Display-Layout")).font(DS.font(22, .bold))
+                Text(tr("Ziehen zum Verschieben · Griffe zum Skalieren · Pfeiltasten für Feinarbeit"))
                     .font(DS.font(11.5)).foregroundStyle(.secondary)
             }
             Spacer()
             Picker("", selection: $screen) {
-                ForEach(LayoutScreen.allCases) { Text($0.rawValue).tag($0) }
+                ForEach(LayoutScreen.allCases) { Text(tr($0.rawValue)).tag($0) }
             }
             .pickerStyle(.segmented).labelsHidden().frame(width: 190)
             IconButton(systemName: "arrow.uturn.backward", help: "Rückgängig (⌘Z)") { undoStep() }
@@ -76,14 +76,14 @@ struct LayoutEditorView: View {
                     Button(p.name) { commit { $0 = p.layout } ; selected = nil }
                 }
                 Divider()
-                Button("Nur diese Ansicht zurücksetzen") {
+                Button(tr("Nur diese Ansicht zurücksetzen")) {
                     commit { l in
                         if screen == .active { l.active = LayoutPresets.standard.active } else { l.idle = LayoutPresets.standard.idle }
                     }
                     selected = nil
                 }
             } label: {
-                Label("Vorlage", systemImage: "square.grid.2x2")
+                Label(tr("Vorlage"), systemImage: "square.grid.2x2")
             }
             .menuStyle(.borderlessButton).fixedSize()
             .padding(.horizontal, 12).padding(.vertical, 7)
@@ -139,8 +139,8 @@ struct LayoutEditorView: View {
             .focusEffectDisabled()
             .focused($canvasFocused)
             .onKeyPress(phases: .down) { press in handleKey(press) }
-            Text(engine.status == .shown ? "Änderungen erscheinen sofort auf deinem Display."
-                                         : "Die Vorschau zeigt Beispieldaten – aufs Display geht es, sobald es verbunden ist.")
+            Text(engine.status == .shown ? tr("Änderungen erscheinen sofort auf deinem Display.")
+                                         : tr("Die Vorschau zeigt Beispieldaten – aufs Display geht es, sobald es verbunden ist."))
                 .font(DS.font(11.5)).foregroundStyle(.secondary)
         }
     }
@@ -279,14 +279,14 @@ struct LayoutEditorView: View {
     /// Inhalt der Seitenleiste (auch für Schnappschüsse ohne ScrollView)
     var panelContent: some View {
             VStack(alignment: .leading, spacing: 18) {
-                Card(title: "Elemente") {
+                Card(title: tr("Elemente")) {
                     VStack(spacing: 2) {
                         ForEach(items) { item in elementRow(item) }
                     }
                     HStack {
-                        Button { addCustom(.label) } label: { Label("Text", systemImage: "plus") }
+                        Button { addCustom(.label) } label: { Label(tr("Text"), systemImage: "plus") }
                             .buttonStyle(NeonButtonStyle(prominent: false))
-                        Button { addCustom(.line) } label: { Label("Linie", systemImage: "plus") }
+                        Button { addCustom(.line) } label: { Label(tr("Linie"), systemImage: "plus") }
                             .buttonStyle(NeonButtonStyle(prominent: false))
                     }
                 }
@@ -299,7 +299,7 @@ struct LayoutEditorView: View {
         let isSel = selected == item.id
         return HStack(spacing: 10) {
             Image(systemName: item.kind.icon).frame(width: 18).foregroundStyle(isSel ? settings.appTheme.accent.color : .secondary)
-            Text(item.kind == .label ? (item.text?.isEmpty == false ? "„\(item.text!)“" : "Eigener Text") : item.kind.label)
+            Text(item.kind == .label ? (item.text?.isEmpty == false ? "„\(item.text!)“" : tr("Eigener Text")) : item.kind.label)
                 .font(DS.font(12.5, isSel ? .semibold : .regular))
                 .foregroundStyle(item.visible ? .primary : .secondary)
                 .lineLimit(1)
@@ -311,7 +311,7 @@ struct LayoutEditorView: View {
                 Image(systemName: item.visible ? "eye" : "eye.slash").frame(width: 22)
                     .foregroundStyle(item.visible ? .primary : .secondary)
             }
-            .buttonStyle(.plain).help(item.visible ? "Ausblenden" : "Einblenden")
+            .buttonStyle(.plain).help(item.visible ? tr("Ausblenden") : tr("Einblenden"))
         }
         .padding(.horizontal, 8).padding(.vertical, 6)
         .background(RoundedRectangle(cornerRadius: 8).fill(isSel ? settings.appTheme.accent.color.opacity(0.18) : .clear))
@@ -330,16 +330,16 @@ struct LayoutEditorView: View {
                 numberField("Y", item.y) { v in edit { $0.y = v } }
             }
             HStack(spacing: 10) {
-                numberField("Breite", item.w) { v in edit { $0.w = v } }
-                numberField("Höhe", item.h) { v in edit { $0.h = v } }
+                numberField(tr("Breite"), item.w) { v in edit { $0.w = v } }
+                numberField(tr("Höhe"), item.h) { v in edit { $0.h = v } }
             }
             if item.kind == .label {
-                TextField("Text", text: Binding(get: { selectedItem?.text ?? "" },
+                TextField(tr("Text"), text: Binding(get: { selectedItem?.text ?? "" },
                                                 set: { v in edit(undoable: false) { $0.text = v } }))
                     .textFieldStyle(.roundedBorder)
             }
             if item.kind.alignable {
-                Picker("Ausrichtung", selection: Binding(get: { selectedItem?.align ?? .left },
+                Picker(tr("Ausrichtung"), selection: Binding(get: { selectedItem?.align ?? .left },
                                                          set: { v in edit { $0.align = v } })) {
                     Image(systemName: "text.alignleft").tag(TextAlign.left)
                     Image(systemName: "text.aligncenter").tag(TextAlign.center)
@@ -348,7 +348,7 @@ struct LayoutEditorView: View {
                 .pickerStyle(.segmented)
             }
             if item.isCustom {
-                Picker("Farbe", selection: Binding(get: { selectedItem?.color ?? (item.kind == .line ? .edge : .text) },
+                Picker(tr("Farbe"), selection: Binding(get: { selectedItem?.color ?? (item.kind == .line ? .edge : .text) },
                                                    set: { v in edit { $0.color = v } })) {
                     ForEach(ColorRole.allCases, id: \.self) { r in Text(r.label).tag(r) }
                 }
@@ -359,9 +359,9 @@ struct LayoutEditorView: View {
                 IconButton(systemName: "arrow.left.and.right", help: "Waagerecht zentrieren") { edit { $0.x = (240 - $0.w) / 2 } }
                 Spacer()
                 if item.isCustom {
-                    Button("Entfernen", role: .destructive) { removeSelected() }.buttonStyle(NeonButtonStyle(prominent: false))
+                    Button(tr("Entfernen"), role: .destructive) { removeSelected() }.buttonStyle(NeonButtonStyle(prominent: false))
                 } else {
-                    Button("Ausblenden") {
+                    Button(tr("Ausblenden")) {
                         edit { $0.visible = false }; selected = nil
                     }
                     .buttonStyle(NeonButtonStyle(prominent: false))
@@ -384,11 +384,11 @@ struct LayoutEditorView: View {
 
     private func hint(_ k: WidgetKind) -> String {
         switch k {
-        case .ring: return "Der Ring passt sich der kürzeren Seite an."
-        case .name, .step: return "Die Höhe bestimmt die Schriftgröße, die Breite den Zeilenumbruch."
-        case .limit5, .limitWeek: return "Die Höhe bestimmt die Größe von Zahl, Text und Balken."
-        case .line: return "Waagerecht oder senkrecht – je nachdem, ob Breite oder Höhe größer ist."
-        default: return "Die Höhe bestimmt die Schriftgröße. Wird der Text zu breit, schrumpft er."
+        case .ring: return tr("Der Ring passt sich der kürzeren Seite an.")
+        case .name, .step: return tr("Die Höhe bestimmt die Schriftgröße, die Breite den Zeilenumbruch.")
+        case .limit5, .limitWeek: return tr("Die Höhe bestimmt die Größe von Zahl, Text und Balken.")
+        case .line: return tr("Waagerecht oder senkrecht – je nachdem, ob Breite oder Höhe größer ist.")
+        default: return tr("Die Höhe bestimmt die Schriftgröße. Wird der Text zu breit, schrumpft er.")
         }
     }
 
@@ -450,7 +450,7 @@ struct LayoutEditorView: View {
     private func addCustom(_ kind: WidgetKind) {
         let id = kind.rawValue + "-" + UUID().uuidString.prefix(8)
         let item = kind == .label
-            ? LayoutItem(.label, 40, 100, 160, 22, align: .center, id: id, text: "Hallo", color: .text)
+            ? LayoutItem(.label, 40, 100, 160, 22, align: .center, id: id, text: tr("Hallo"), color: .text)
             : LayoutItem(.line, 20, 120, 200, 2, id: id, color: .edge)
         commit { l in mutate(&l) { $0.append(item) } }
         selected = id

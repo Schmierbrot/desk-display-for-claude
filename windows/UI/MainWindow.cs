@@ -26,7 +26,7 @@ public sealed class MainWindow : Window
     public MainWindow(Action openSettings, Action openSetup, Action shutdown)
     {
         this.openSettings = openSettings; this.openSetup = openSetup; this.shutdown = shutdown;
-        Title = "Claude Display";
+        Title = Lang.Tr("Claude Display");
         Icon = Look.AppIcon;
         Look.Size(this, 980, 660, 900, 600);
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
@@ -64,7 +64,7 @@ public sealed class MainWindow : Window
         DockPanel.SetDock(mark, Dock.Left);
         head.Children.Add(mark);
         head.Children.Add(new StackPanel { Spacing = 1, VerticalAlignment = VerticalAlignment.Center,
-            Children = { Look.Tx("Claude Display", 17, FontWeight.Bold), subtitle } });
+            Children = { Look.Tx(Lang.Tr("Claude Display"), 17, FontWeight.Bold), subtitle } });
         var settingsBtn = Look.NeonButton("⚙  Einstellungen", openSettings, prominent: false);
         var left = new DockPanel { Margin = new Thickness(24, 26, 24, 22) };
         DockPanel.SetDock(head, Dock.Top); DockPanel.SetDock(settingsBtn, Dock.Bottom);
@@ -81,7 +81,7 @@ public sealed class MainWindow : Window
         top.Children.Add(date); top.Children.Add(greeting);
         banners = new StackPanel { Spacing = 10 };
         session = new StackPanel();
-        five = new LimitCard("5 Stunden"); week = new LimitCard("Woche");
+        five = new LimitCard("5 Stunden"); week = new LimitCard(Lang.Tr("Woche"));
         var limits = new Grid { ColumnDefinitions = new ColumnDefinitions("*,14,*") };
         Grid.SetColumn(week, 2);
         limits.Children.Add(five); limits.Children.Add(week);
@@ -112,8 +112,8 @@ public sealed class MainWindow : Window
         updating = true;
         var set = AppSettings.Shared;
         int h = DateTime.Now.Hour;
-        greeting.Text = h < 11 ? "Guten Morgen" : h < 18 ? "Hallo" : "Guten Abend";
-        subtitle.Text = string.IsNullOrWhiteSpace(set.Host) ? "Noch kein Display eingerichtet"
+        greeting.Text = h < 11 ? Lang.Tr("Guten Morgen") : h < 18 ? Lang.Tr("Hallo") : Lang.Tr("Guten Abend");
+        subtitle.Text = string.IsNullOrWhiteSpace(set.Host) ? Lang.Tr("Noch kein Display eingerichtet")
             : s.Device is { } d ? $"{d.Ip} · Firmware {d.Version}" : set.Host;
         mark.Spinning = s.Session != null;
         pill.Set(s);
@@ -127,13 +127,13 @@ public sealed class MainWindow : Window
         banners.Children.Clear();
         var claude = ClaudeConnect.Shared; var up = Updater.Shared;
         if (!claude.IsConnected && claude.State != ClaudeState.Checking)
-            banners.Children.Add(Banner("◉", "Claude ist nicht verbunden – ohne Login gibt es kein Nutzungslimit.", "Verbinden", openSetup));
+            banners.Children.Add(Banner("◉", Lang.Tr("Claude ist nicht verbunden – ohne Login gibt es kein Nutzungslimit."), Lang.Tr("Verbinden"), openSetup));
         if (string.IsNullOrWhiteSpace(set.Host))
-            banners.Children.Add(Banner("▣", "Noch kein Display eingerichtet.", "Einrichten", openSetup));
+            banners.Children.Add(Banner("▣", Lang.Tr("Noch kein Display eingerichtet."), Lang.Tr("Einrichten"), openSetup));
         if (up.AppUpdate)
-            banners.Children.Add(Banner("⬇", $"Version {up.Latest!.AppVersion} ist verfügbar.", "Aktualisieren", () => _ = up.InstallApp(shutdown)));
+            banners.Children.Add(Banner("⬇", Lang.Tr("Version %@ ist verfügbar.", up.Latest!.AppVersion), Lang.Tr("Aktualisieren"), () => _ = up.InstallApp(shutdown)));
         else if (up.FirmwareUpdate(s.Device?.Version))
-            banners.Children.Add(Banner("⌁", $"Display-Firmware {up.Latest!.FirmwareVersion} ist verfügbar.", "Aufspielen", () => _ = up.InstallFirmware()));
+            banners.Children.Add(Banner("⌁", Lang.Tr("Display-Firmware %@ ist verfügbar.", up.Latest!.FirmwareVersion), Lang.Tr("Aufspielen"), () => _ = up.InstallFirmware()));
 
         session.Children.Clear();
         if (s.Session is { } ses)
@@ -180,8 +180,8 @@ public sealed class MainWindow : Window
         }
         else
         {
-            var t1 = Look.Tx("Gerade läuft keine Claude-Sitzung", 16, FontWeight.SemiBold); t1.HorizontalAlignment = HorizontalAlignment.Center;
-            var t2 = Look.Tx("Sobald Claude Code arbeitet, siehst du hier Fortschritt und Schritte.", 12.5, color: Look.Secondary);
+            var t1 = Look.Tx(Lang.Tr("Gerade läuft keine Claude-Sitzung"), 16, FontWeight.SemiBold); t1.HorizontalAlignment = HorizontalAlignment.Center;
+            var t2 = Look.Tx(Lang.Tr("Sobald Claude Code arbeitet, siehst du hier Fortschritt und Schritte."), 12.5, color: Look.Secondary);
             t2.HorizontalAlignment = HorizontalAlignment.Center;
             var moon = Look.Tx("☾", 30, color: Look.Accent); moon.HorizontalAlignment = HorizontalAlignment.Center;
             session.Children.Add(Look.Glass(new StackPanel { Spacing = 8, Margin = new Thickness(0, 10), Children = { moon, t1, t2 } }, 20));

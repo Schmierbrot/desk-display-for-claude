@@ -67,7 +67,7 @@ final class ClaudeConnect {
         log = ""
         start(executable: "/bin/bash", ["-c", "curl -fsSL https://claude.ai/install.sh | bash"]) { ok in
             if ok && Self.cliPath() != nil { self.refresh() }
-            else { self.state = .failed("Installation fehlgeschlagen") }
+            else { self.state = .failed(tr("Installation fehlgeschlagen")) }
         }
     }
 

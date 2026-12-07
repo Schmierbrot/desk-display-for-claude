@@ -6,7 +6,7 @@ namespace ClaudeDisplay.Core;
 /// <summary>Bausteine des Displays. Jeder zeichnet sich in seinen Rahmen und passt Schrift und Größe an die Höhe an.</summary>
 [JsonConverter(typeof(JsonStringEnumConverter))]
 public enum WidgetKind { Header, Clock, Ring, Status, Name, Timer, Step, Limit5, LimitWeek, Ready, BigClock, Date, Calm, Label, Line,
-    Context, Model, Branch, Activity }
+    Context, Model, Branch, Activity, Weather, Today }
 
 [JsonConverter(typeof(JsonStringEnumConverter))]
 public enum TextAlign { Left, Center, Right }
@@ -19,25 +19,27 @@ public static class WidgetInfo
 {
     public static string Label(WidgetKind k) => k switch
     {
-        WidgetKind.Header => "Logo und Titel",
-        WidgetKind.Clock => "Uhrzeit klein",
-        WidgetKind.Ring => "Fortschrittsring",
+        WidgetKind.Header => Lang.Tr("Logo und Titel"),
+        WidgetKind.Clock => Lang.Tr("Uhrzeit klein"),
+        WidgetKind.Ring => Lang.Tr("Fortschrittsring"),
         WidgetKind.Status => "„Arbeitet“",
-        WidgetKind.Name => "Sitzungsname",
-        WidgetKind.Timer => "Laufzeit",
-        WidgetKind.Step => "Aktueller Schritt",
-        WidgetKind.Limit5 => "Limit 5 Stunden",
-        WidgetKind.LimitWeek => "Limit Woche",
+        WidgetKind.Name => Lang.Tr("Sitzungsname"),
+        WidgetKind.Timer => Lang.Tr("Laufzeit"),
+        WidgetKind.Step => Lang.Tr("Aktueller Schritt"),
+        WidgetKind.Limit5 => Lang.Tr("Limit 5 Stunden"),
+        WidgetKind.LimitWeek => Lang.Tr("Limit Woche"),
         WidgetKind.Ready => "„bereit“",
-        WidgetKind.BigClock => "Uhrzeit groß",
-        WidgetKind.Date => "Datum",
+        WidgetKind.BigClock => Lang.Tr("Uhrzeit groß"),
+        WidgetKind.Date => Lang.Tr("Datum"),
         WidgetKind.Calm => "„Alles ruhig“",
-        WidgetKind.Label => "Eigener Text",
-        WidgetKind.Context => "Kontext-Füllstand",
-        WidgetKind.Model => "Modell",
-        WidgetKind.Branch => "Git-Branch",
-        WidgetKind.Activity => "Tut gerade",
-        _ => "Linie",
+        WidgetKind.Label => Lang.Tr("Eigener Text"),
+        WidgetKind.Context => Lang.Tr("Kontext-Füllstand"),
+        WidgetKind.Model => Lang.Tr("Modell"),
+        WidgetKind.Branch => Lang.Tr("Git-Branch"),
+        WidgetKind.Activity => Lang.Tr("Tut gerade"),
+        WidgetKind.Weather => Lang.Tr("Wetter"),
+        WidgetKind.Today => Lang.Tr("Tagesbilanz"),
+        _ => Lang.Tr("Linie"),
     };
 
     public static string Icon(WidgetKind k) => k switch
@@ -46,7 +48,7 @@ public static class WidgetInfo
         WidgetKind.Clock or WidgetKind.BigClock => "◷",
         WidgetKind.Ring => "◌",
         WidgetKind.Status or WidgetKind.Ready => "●",
-        WidgetKind.Name => "Aa",
+        WidgetKind.Name => Lang.Tr("Aa"),
         WidgetKind.Timer => "⏱",
         WidgetKind.Step => "▤",
         WidgetKind.Limit5 or WidgetKind.LimitWeek => "▰",
@@ -57,16 +59,19 @@ public static class WidgetInfo
         WidgetKind.Model => "◈",
         WidgetKind.Branch => "⑂",
         WidgetKind.Activity => "⚒",
+        WidgetKind.Weather => "☁",
+        WidgetKind.Today => "✓",
         _ => "━",
     };
 
     public static bool Alignable(WidgetKind k) => k is WidgetKind.Clock or WidgetKind.Name or WidgetKind.Timer or WidgetKind.Ready
-        or WidgetKind.BigClock or WidgetKind.Date or WidgetKind.Label or WidgetKind.Model or WidgetKind.Branch or WidgetKind.Activity;
+        or WidgetKind.BigClock or WidgetKind.Date or WidgetKind.Label or WidgetKind.Model or WidgetKind.Branch or WidgetKind.Activity
+        or WidgetKind.Weather or WidgetKind.Today;
 
     public static string Label(ColorRole r) => r switch
     {
-        ColorRole.Text => "Text", ColorRole.Muted => "Gedämpft", ColorRole.Dim => "Schwach", ColorRole.Accent => "Akzent",
-        ColorRole.Accent2 => "Akzent 2", ColorRole.Good => "Grün", _ => "Rahmen",
+        ColorRole.Text => Lang.Tr("Text"), ColorRole.Muted => Lang.Tr("Gedämpft"), ColorRole.Dim => Lang.Tr("Schwach"), ColorRole.Accent => Lang.Tr("Akzent"),
+        ColorRole.Accent2 => Lang.Tr("Akzent 2"), ColorRole.Good => Lang.Tr("Grün"), _ => Lang.Tr("Rahmen"),
     };
 
     public static RGB Color(ColorRole r, DisplayTheme t) => r switch
@@ -125,7 +130,7 @@ public sealed class DisplayLayout
         WidgetKind.Name, WidgetKind.Timer, WidgetKind.Step, WidgetKind.Limit5, WidgetKind.LimitWeek,
         WidgetKind.Context, WidgetKind.Model, WidgetKind.Branch, WidgetKind.Activity];
     public static readonly WidgetKind[] IdleKinds = [WidgetKind.Header, WidgetKind.Ready, WidgetKind.BigClock, WidgetKind.Date,
-        WidgetKind.Calm, WidgetKind.Limit5, WidgetKind.LimitWeek];
+        WidgetKind.Calm, WidgetKind.Limit5, WidgetKind.LimitWeek, WidgetKind.Weather, WidgetKind.Today];
 
     public DisplayLayout Clone() => new() { Active = Active.Select(i => i.Clone()).ToList(), Idle = Idle.Select(i => i.Clone()).ToList() };
 
@@ -228,12 +233,18 @@ public static class LayoutPresets
             I(WidgetKind.Model, 126, 160, 104, 15, align: TextAlign.Left), I(WidgetKind.Branch, 126, 178, 104, 15, align: TextAlign.Left),
             I(WidgetKind.Limit5, 10, 198, 104, 36), I(WidgetKind.LimitWeek, 126, 198, 104, 36),
         ],
-        Idle = Standard.Idle,
+        Idle = [
+            I(WidgetKind.Header, 6, 6, 160, 24), I(WidgetKind.Ready, 166, 6, 64, 24, align: TextAlign.Right),
+            I(WidgetKind.BigClock, 10, 34, 220, 60, align: TextAlign.Center), I(WidgetKind.Date, 8, 96, 224, 22, align: TextAlign.Center),
+            I(WidgetKind.Weather, 10, 124, 220, 30, align: TextAlign.Center), I(WidgetKind.Today, 10, 158, 220, 26, align: TextAlign.Center),
+            I(WidgetKind.Calm, 57, 146, 126, 30, visible: false),
+            I(WidgetKind.Limit5, 10, 192, 104, 42), I(WidgetKind.LimitWeek, 126, 192, 104, 42),
+        ],
     };
 
     public static LayoutPreset[] All => [
-        new("standard", "Standard", Standard), new("focus", "Fokus", Focus),
-        new("limits", "Limits groß", BigLimits), new("big", "Groß", Big), new("details", "Details", Details),
+        new("standard", Lang.Tr("Standard"), Standard), new("focus", Lang.Tr("Fokus"), Focus),
+        new("limits", Lang.Tr("Limits groß"), BigLimits), new("big", Lang.Tr("Groß"), Big), new("details", Lang.Tr("Details"), Details),
     ];
 }
 
@@ -254,19 +265,21 @@ public static class Widgets
             case WidgetKind.Clock: Line(c, r, d.Now.ToString("HH:mm"), 0.667f, 560, Pal.Muted, item.Align ?? TextAlign.Right); break;
             case WidgetKind.Ring: if (s != null) Ring(c, r, s, d.Tick); break;
             case WidgetKind.Status: if (s != null) Status(c, r, s, d.Tick); break;
-            case WidgetKind.Context: if (s?.ContextPct is { } cp) Meter(c, r, "KONTEXT", cp, s.Waiting ? Pal.Warn : Pal.Accent); break;
+            case WidgetKind.Context: if (s?.ContextPct is { } cp) Meter(c, r, Lang.Tr("KONTEXT"), cp, s.Waiting ? Pal.Warn : Pal.Accent); break;
             case WidgetKind.Model: if (s?.Model is { } mo) Line(c, r, ModelName(mo), 0.8f, 600, Pal.Muted, item.Align ?? TextAlign.Left); break;
             case WidgetKind.Branch: if (s?.Branch is { } br) Branch(c, r, br, item.Align ?? TextAlign.Left); break;
-            case WidgetKind.Activity: if (s?.Activity is { } ac) Line(c, r, ac, 0.8f, 560, s.Waiting ? Pal.Warn : Pal.Muted, item.Align ?? TextAlign.Left); break;
+            case WidgetKind.Activity: if (s?.Activity is { } ac) Line(c, r, ClaudeData.LocalizedActivity(ac), 0.8f, 560, s.Waiting ? Pal.Warn : Pal.Muted, item.Align ?? TextAlign.Left); break;
             case WidgetKind.Name: if (s != null) Name(c, r, s.Name, item.Align ?? TextAlign.Left); break;
             case WidgetKind.Timer: if (s != null) Line(c, r, Renderer.FmtTimer(s.Secs), 0.75f, 560, Pal.Muted, item.Align ?? TextAlign.Left); break;
             case WidgetKind.Step: if (s != null) Step(c, r, s); break;
-            case WidgetKind.Limit5: Limit(c, r, "5 STD", d.Usage?.Five, d.Usage?.Stale, d.Usage != null, d.Tick); break;
-            case WidgetKind.LimitWeek: Limit(c, r, "WOCHE", d.Usage?.Week, d.Usage?.Stale, d.Usage != null, d.Tick); break;
+            case WidgetKind.Limit5: Limit(c, r, Lang.Tr("5 STD"), d.Usage?.Five, d.Usage?.Stale, d.Usage != null, d.Tick); break;
+            case WidgetKind.LimitWeek: Limit(c, r, Lang.Tr("WOCHE"), d.Usage?.Week, d.Usage?.Stale, d.Usage != null, d.Tick); break;
             case WidgetKind.Ready: Ready(c, r, item.Align ?? TextAlign.Right); break;
             case WidgetKind.BigClock: Line(c, r, d.Now.ToString("HH:mm"), 0.917f, 330, Pal.Text, item.Align ?? TextAlign.Center); break;
             case WidgetKind.Date: Line(c, r, Renderer.DateText(d.Now), 0.79f, 600, Pal.Muted, item.Align ?? TextAlign.Center); break;
             case WidgetKind.Calm: Calm(c, r); break;
+            case WidgetKind.Weather: WeatherW(c, r, item.Align ?? TextAlign.Center); break;
+            case WidgetKind.Today: Today(c, r, item.Align ?? TextAlign.Center); break;
             case WidgetKind.Label:
                 Line(c, r, item.Text ?? "", 0.75f, 620, WidgetInfo.Color(item.Color ?? ColorRole.Text, Pal.Theme).Sk, item.Align ?? TextAlign.Left);
                 break;
@@ -318,7 +331,7 @@ public static class Widgets
             if (frac > 0) c.GradientArc(cx, cy, rad, w, 0, Math.Min(359.4f, 360 * frac), a1, a2);
             else if (s.Waiting) c.Arc(cx, cy, rad, w, 0, 360, Pal.Warn.WithAlpha(90), caps: false);
             c.Text(cx, cy - rad * 0.1f, s.Done.ToString(), F(rad * 0.75f, 700), Pal.Text, Canvas.H.Center, Canvas.V.Middle);
-            c.Text(cx, cy + rad * 0.475f, $"von {s.Plan.Count}", F(rad * 0.275f, 600), Pal.Muted, Canvas.H.Center, Canvas.V.Middle);
+            c.Text(cx, cy + rad * 0.475f, Lang.Tr("von %d", s.Plan.Count), F(rad * 0.275f, 600), Pal.Muted, Canvas.H.Center, Canvas.V.Middle);
         }
         else
         {
@@ -338,7 +351,7 @@ public static class Widgets
         c.Circle(r.Left + 4 * k, r.MidY, 3.4f * k, col);
         // „1/2“ beim Durchwechseln, sonst „+1“ für weitere arbeitende Sitzungen
         var more = s.Total > 1 ? $"  {s.Index}/{s.Total}" : s.BusyCount > 1 ? $"  +{s.BusyCount - 1}" : "";
-        var text = (s.Waiting ? "WARTET AUF DICH" : "ARBEITET") + more;
+        var text = (s.Waiting ? Lang.Tr("WARTET AUF DICH") : Lang.Tr("ARBEITET")) + more;
         float size = 10 * k, maxw = r.Width - 13 * k;
         while (size > 5 && c.TLen(text, F(size, 700)) + text.Length * 1.2f * size / 10 > maxw) size -= 0.5f;
         var f = F(size, 700);
@@ -402,13 +415,13 @@ public static class Widgets
     {
         float k = r.Height / 44;
         string text; SKColor col, accent;
-        if (s.Waiting) { text = s.Activity ?? "Wartet auf dich"; col = Pal.Warn; accent = Pal.Warn; }
+        if (s.Waiting) { text = ClaudeData.LocalizedActivity(s.Activity ?? "Wartet auf dich"); col = Pal.Warn; accent = Pal.Warn; }
         else if (s.Plan.Count > 0)
         {
             if (s.CurrentStep is { } cur) { text = cur; col = Pal.Text; accent = Pal.Accent; }
-            else { text = "Alle Schritte erledigt"; col = Pal.Good; accent = Pal.Good; }
+            else { text = Lang.Tr("Alle Schritte erledigt"); col = Pal.Good; accent = Pal.Good; }
         }
-        else { text = s.Prompt ?? "Denkt nach …"; col = Pal.Text; accent = Pal.Accent; }
+        else { text = s.Prompt ?? Lang.Tr("Denkt nach …"); col = Pal.Text; accent = Pal.Accent; }
         c.RRect(r.Left, r.Top, r.Right, r.Bottom, Math.Min(12 * k, Math.Min(r.Width, r.Height) / 2), stroke: s.Waiting ? Pal.Warn : Pal.Edge);
         c.RRect(r.Left + 7 * k, r.Top + 9 * k, r.Left + 10.5f * k, r.Bottom - 9 * k, 1.75f * k, fill: accent);
         var f = F(15 * k, 600);
@@ -427,7 +440,7 @@ public static class Widgets
         if (!available || w == null)
         {
             c.Text(r.Left, b, "–", F(24 * k, 700), Pal.Dim, v: Canvas.V.Baseline);
-            c.Text(r.Right, b, c.Fit("nicht verfügbar", small, r.Width * 0.7f), small, Pal.Dim, Canvas.H.Right, Canvas.V.Baseline);
+            c.Text(r.Right, b, c.Fit(Lang.Tr("nicht verfügbar"), small, r.Width * 0.7f), small, Pal.Dim, Canvas.H.Right, Canvas.V.Baseline);
             c.Bar(r.Left, r.Top + 41 * k, r.Right, 5 * k, 0, Pal.Dim);
             return;
         }
@@ -443,14 +456,14 @@ public static class Widgets
             c.RRect(r.Left - pad, r.Top - pad, r.Right + pad, r.Bottom + pad, 6 * k,
                     stroke: tick % 2 == 0 ? Pal.Bad : Pal.Bad.WithAlpha(90), width: Math.Max(1, 1.5f * k));
         }
-        if (stale is { } st) c.Text(r.Right, b, "Stand " + st.ToString("HH:mm"), small, Pal.Dim, Canvas.H.Right, Canvas.V.Baseline);
+        if (stale is { } st) c.Text(r.Right, b, Lang.Tr("Stand ") + st.ToString("HH:mm"), small, Pal.Dim, Canvas.H.Right, Canvas.V.Baseline);
         else if (w.Reset is { } rs)
         {
             var t = Renderer.FmtReset(rs - DateTime.UtcNow);
             var f = critical ? F(11 * k, 700) : small;
             // „Reset 45 min“, wenn Platz ist – sonst nur die Zeit
             float pctWidth = c.TLen(w.Pct + "%", big) + 6 * k;
-            var lbl = critical && c.TLen("Reset " + t, f) <= r.Width - pctWidth ? "Reset " + t : t;
+            var lbl = critical && c.TLen(Lang.Tr("Reset ") + t, f) <= r.Width - pctWidth ? Lang.Tr("Reset ") + t : t;
             c.Text(r.Right, b, lbl, f, critical ? Pal.Bad : Pal.Muted, Canvas.H.Right, Canvas.V.Baseline);
         }
         c.Bar(r.Left, r.Top + 41 * k, r.Right, 5 * k, w.Pct, col);
@@ -460,17 +473,104 @@ public static class Widgets
     {
         float k = r.Height / 24, dot = 8 * k;
         var f = F(13 * k, 600);
-        float tw = c.TLen("bereit", f);
+        float tw = c.TLen(Lang.Tr("bereit"), f);
         float left = a switch { TextAlign.Left => r.Left + dot, TextAlign.Center => r.MidX - (tw - dot) / 2, _ => r.Right - tw };
-        c.Text(left, r.MidY, "bereit", f, Pal.Dim, v: Canvas.V.Middle);
+        c.Text(left, r.MidY, Lang.Tr("bereit"), f, Pal.Dim, v: Canvas.V.Middle);
         c.Circle(left - dot, r.MidY, 3 * k, Pal.Good);
+    }
+
+    /// <summary>Wetter: Symbol, Temperatur, Beschreibung.</summary>
+    static void WeatherW(Canvas c, SKRect r, TextAlign a)
+    {
+        if (Weather.Shared.Current is not { } w)
+        {
+            Line(c, r, string.IsNullOrEmpty(AppSettings.Shared.WeatherPlace) ? Lang.Tr("Wetter: Ort in den Einstellungen wählen") : Lang.Tr("Wetter wird geladen …"),
+                 0.4f, 560, Pal.Dim, a);
+            return;
+        }
+        var k = Weather.KindOf(w.Code);
+        float icon = r.Height * 0.95f, gap = r.Height * 0.25f;
+        var tf = F(r.Height * 0.62f, 650); var df = F(r.Height * 0.42f, 560);
+        var temp = $"{Math.Round(w.Temp)}°"; var desc = Weather.Text(k);
+        float total = icon + gap + c.TLen(temp, tf) + gap + c.TLen(desc, df);
+        bool showDesc = total <= r.Width;
+        if (!showDesc) total = icon + gap + c.TLen(temp, tf);
+        float x = a == TextAlign.Left ? r.Left : a == TextAlign.Center ? r.MidX - total / 2 : r.Right - total;
+        WeatherIcon(c, new SKRect(x, r.MidY - icon / 2, x + icon, r.MidY + icon / 2), k, w.IsDay);
+        x += icon + gap;
+        c.Text(x, r.MidY, temp, tf, Pal.Text, v: Canvas.V.Middle);
+        x += c.TLen(temp, tf) + gap;
+        if (showDesc) c.Text(x, r.MidY, desc, df, Pal.Muted, v: Canvas.V.Middle);
+    }
+
+    /// <summary>Kleine Wettersymbole aus Grundformen.</summary>
+    static void WeatherIcon(Canvas c, SKRect r, Weather.Kind k, bool day)
+    {
+        float s = r.Width, cx = r.MidX, cy = r.MidY;
+        var sun = Pal.Warn; var cloud = Pal.Muted; var drop = Pal.Accent;
+        void Sun(float x, float y, float rad)
+        {
+            if (day)
+            {
+                c.Circle(x, y, rad, sun);
+                for (int i = 0; i < 8; i++)
+                {
+                    double a = i * Math.PI / 4;
+                    c.Line(x + (float)Math.Cos(a) * rad * 1.45f, y + (float)Math.Sin(a) * rad * 1.45f,
+                           x + (float)Math.Cos(a) * rad * 1.85f, y + (float)Math.Sin(a) * rad * 1.85f, sun, Math.Max(1, rad * 0.28f));
+                }
+            }
+            else { c.Circle(x, y, rad * 1.2f, sun); c.Circle(x + rad * 0.6f, y - rad * 0.45f, rad * 1.05f, Pal.Bg); }
+        }
+        void Cloud(float x, float y, float w, SKColor col)
+        {
+            c.Circle(x - w * 0.22f, y + w * 0.06f, w * 0.2f, col);
+            c.Circle(x + w * 0.02f, y - w * 0.08f, w * 0.27f, col);
+            c.Circle(x + w * 0.26f, y + w * 0.08f, w * 0.18f, col);
+            c.RRect(x - w * 0.42f, y + w * 0.04f, x + w * 0.44f, y + w * 0.26f, w * 0.11f, fill: col);
+        }
+        void Drops(int n, SKColor col, bool dots = false)
+        {
+            for (int i = 0; i < n; i++)
+            {
+                float x = cx - s * 0.22f + i * s * 0.22f, y = cy + s * 0.3f;
+                if (dots) c.Circle(x, y + s * 0.06f, s * 0.05f, col);
+                else c.Line(x + s * 0.04f, y, x - s * 0.04f, y + s * 0.14f, col, Math.Max(1, s * 0.07f));
+            }
+        }
+        switch (k)
+        {
+            case Weather.Kind.Clear: Sun(cx, cy, s * 0.24f); break;
+            case Weather.Kind.Partly: Sun(cx - s * 0.14f, cy - s * 0.14f, s * 0.17f); Cloud(cx + s * 0.06f, cy + s * 0.08f, s * 0.72f, cloud); break;
+            case Weather.Kind.Cloudy: Cloud(cx, cy, s * 0.9f, cloud); break;
+            case Weather.Kind.Fog:
+                for (int i = 0; i < 3; i++) { float y = cy - s * 0.2f + i * s * 0.2f; c.RRect(cx - s * 0.4f, y, cx + s * 0.4f, y + s * 0.08f, s * 0.04f, fill: cloud); }
+                break;
+            case Weather.Kind.Drizzle or Weather.Kind.Rain or Weather.Kind.Showers:
+                Cloud(cx, cy - s * 0.12f, s * 0.85f, cloud); Drops(k == Weather.Kind.Drizzle ? 2 : 3, drop); break;
+            case Weather.Kind.Snow: Cloud(cx, cy - s * 0.12f, s * 0.85f, cloud); Drops(3, Pal.Text, dots: true); break;
+            default:
+                Cloud(cx, cy - s * 0.12f, s * 0.85f, cloud);
+                c.Polygon([(cx + s * 0.04f, cy + s * 0.08f), (cx - s * 0.12f, cy + s * 0.3f), (cx, cy + s * 0.3f),
+                           (cx - s * 0.06f, cy + s * 0.48f), (cx + s * 0.14f, cy + s * 0.22f), (cx + s * 0.02f, cy + s * 0.22f)], sun);
+                break;
+        }
+    }
+
+    /// <summary>Tagesbilanz: Sitzungen, Schritte und Arbeitszeit heute.</summary>
+    static void Today(Canvas c, SKRect r, TextAlign a)
+    {
+        var t = DailyStats.Shared.Current;
+        int h = t.Seconds / 3600, m = t.Seconds / 60 % 60;
+        var time = h > 0 ? $"{h}:{m:00} h" : $"{m} min";
+        Line(c, r, Lang.Tr("Heute: %d Sitzungen · %d Schritte · %@", t.Sessions, t.Steps, time), 0.62f, 600, Pal.Muted, a);
     }
 
     static void Calm(Canvas c, SKRect r)
     {
         c.RRect(r.Left, r.Top, r.Right, r.Bottom, Math.Min(r.Width, r.Height) / 2, stroke: Pal.Edge);
         float size = r.Height * 0.533f, maxw = r.Width - r.Height * 0.6f;
-        while (size > 6 && c.TLen("Alles ruhig", F(size, 620)) > maxw) size -= 0.5f;
-        c.Text(r.MidX, r.MidY, "Alles ruhig", F(size, 620), Pal.Muted, Canvas.H.Center, Canvas.V.Middle);
+        while (size > 6 && c.TLen(Lang.Tr("Alles ruhig"), F(size, 620)) > maxw) size -= 0.5f;
+        c.Text(r.MidX, r.MidY, Lang.Tr("Alles ruhig"), F(size, 620), Pal.Muted, Canvas.H.Center, Canvas.V.Middle);
     }
 }

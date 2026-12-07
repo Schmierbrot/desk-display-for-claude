@@ -173,8 +173,8 @@ public static class Look
 
     static Bitmap Preview(DisplayTheme? theme, DisplayLayout? layout)
     {
-        var sess = new SessionInfo("Mein Projekt", 754,
-            [new("a", "completed"), new("b", "completed"), new("Tests schreiben", "in_progress"), new("d", "pending")], null, 1);
+        var sess = new SessionInfo(Lang.Tr("Mein Projekt"), 754,
+            [new("a", "completed"), new("b", "completed"), new(Lang.Tr("Tests schreiben"), "in_progress"), new("d", "pending")], null, 1);
         var use = new Usage(new(42, DateTime.UtcNow.AddHours(2)), new(67, DateTime.UtcNow.AddHours(47)), null);
         using var c = Renderer.Render(sess, use, 3, theme, layout);
         using var img = SKImage.FromBitmap(c.Bitmap);

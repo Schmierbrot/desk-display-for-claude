@@ -28,7 +28,7 @@ WiFiServer pixServer(7777);
 
 #define BL_PIN 5          // Hintergrundlicht, active-low
 #define AP_NAME "Claude-Display-Setup"
-#define FW_VERSION "1.1"
+#define FW_VERSION "1.2"
 
 ESP8266WebServer web(80);
 ESP8266HTTPUpdateServer updater;
@@ -58,6 +58,11 @@ void showStatus(const String &line1, const String &line2) {
 #endif
 }
 
+// Schlafen: nach so vielen Minuten ohne Rechner geht das Licht aus (0 = nie)
+int sleepAfterMin = 0;
+int appBrt = 60;              // zuletzt vom Rechner gesetzte Helligkeit – nach dem Aufwachen wieder herstellen
+bool asleep = false;
+
 void handleRoot() {
   String j = "{\"fw\":\"" FW_NAME "\",\"stage\":\"" STAGE "\"";
   j += ",\"ip\":\"" + WiFi.localIP().toString() + "\"";
@@ -72,6 +77,7 @@ void handleRoot() {
   j += ",\"owner\":" + String(ownerId) + ",\"owner_prio\":" + String(ownerPrio);
   j += ",\"mode\":\"" + String(standalone ? "uhr" : "rechner") + "\"";
 #endif
+  j += ",\"sleep\":" + String(sleepAfterMin) + ",\"asleep\":" + String(asleep ? "true" : "false");
   j += ",\"mac\":\"" + WiFi.macAddress() + "\"";
   j += ",\"reset\":\"" + ESP.getResetInfo() + "\"";
   j += "}";
@@ -87,9 +93,10 @@ int scheduledBrightness(int hour) {
   return night ? nightBrt : dayBrt;
 }
 
-// GET /brt?v=60[&d=60&n=8&ns=22&ne=7]
+// GET /brt?v=60[&d=60&n=8&ns=22&ne=7&off=120]
 void handleBrt() {
-  if (web.hasArg("v")) setBrightness(web.arg("v").toInt());
+  if (web.hasArg("v")) { appBrt = constrain(web.arg("v").toInt(), 0, 100); if (!asleep) setBrightness(appBrt); }
+  if (web.hasArg("off")) sleepAfterMin = constrain(web.arg("off").toInt(), 0, 1440);
   if (web.hasArg("d")) dayBrt = constrain(web.arg("d").toInt(), 0, 100);
   if (web.hasArg("n")) nightBrt = constrain(web.arg("n").toInt(), 0, 100);
   if (web.hasArg("ns")) nightStart = constrain(web.arg("ns").toInt(), 0, 23);
@@ -125,12 +132,16 @@ int shownMin = -1, shownDay = -1, shownBrtHour = -1;
 static const char *WTAG[] = {"Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"};
 static const char *MONAT[] = {"Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August",
                               "September", "Oktober", "November", "Dezember"};
+static const char *WDAY_EN[] = {"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"};
+static const char *MONTH_EN[] = {"January", "February", "March", "April", "May", "June", "July", "August",
+                                 "September", "October", "November", "December"};
 
 // Theme (nur im RAM; Standard = Vorlage "Neon"). Farben als 24-Bit-RGB.
 struct Theme {
   uint32_t accent = 0x5B8CFF, accent2 = 0xB06BFF, text = 0xEEF1FF, muted = 0x9AA3C7, dim = 0x646C90, edge = 0x3A3F5C;
   uint8_t logo = 0;               // 0 Ring, 1 Stern, 2 Punkt, 3 keins
   char title[40] = "Claude Code";
+  bool english = false;           // Sprache der eigenen Uhr
 } theme;
 
 uint16_t c565(uint32_t rgb) { return tft.color565(rgb >> 16, (rgb >> 8) & 255, rgb & 255); }
@@ -144,6 +155,7 @@ void hostSeen() {
   lastHostMs = millis();
   hostEver = true;
   standalone = false;
+  if (asleep) { asleep = false; setBrightness(appBrt); }   // Rechner ist zurück: Licht wieder an
 }
 
 // nächstes Unicode-Zeichen aus UTF-8
@@ -250,10 +262,11 @@ void drawStandaloneFrame() {
   tft.fillScreen(TFT_BLACK);
   drawText(FONT_TITLE, theme.title, theme.text, 4, 32, theme.logo == 3 ? 10 : 33, theme.logo == 3 ? 220 : 197);
   drawLogo(17, 18);
-  tft.drawSmoothRoundRect(120 - PILL_W / 2, 146, 15, 14, PILL_W, 30, c565(theme.edge), TFT_BLACK);
-  drawMask(MASK_PILL, theme.muted);
-  drawMask(MASK_HINT1, theme.dim);
-  drawMask(MASK_HINT2, theme.dim);
+  int pw = theme.english ? PILL_W_EN : PILL_W;
+  tft.drawSmoothRoundRect(120 - pw / 2, 146, 15, 14, pw, 30, c565(theme.edge), TFT_BLACK);
+  drawMask(theme.english ? MASK_PILL_EN : MASK_PILL, theme.muted);
+  drawMask(theme.english ? MASK_HINT1_EN : MASK_HINT1, theme.dim);
+  drawMask(theme.english ? MASK_HINT2_EN : MASK_HINT2, theme.dim);
   shownMin = shownDay = shownBrtHour = -1;
 }
 
@@ -276,11 +289,15 @@ void handleStandalone() {
   }
   if (t.tm_mday != shownDay) {
     char buf[48];
-    snprintf(buf, sizeof(buf), "%s, %d. %s", WTAG[t.tm_wday], t.tm_mday, MONAT[t.tm_mon]);
+    if (theme.english) snprintf(buf, sizeof(buf), "%s, %s %d", WDAY_EN[t.tm_wday], MONTH_EN[t.tm_mon], t.tm_mday);
+    else snprintf(buf, sizeof(buf), "%s, %d. %s", WTAG[t.tm_wday], t.tm_mday, MONAT[t.tm_mon]);
     drawText(FONT_DATE, buf, theme.muted, 112, 140);
     shownDay = t.tm_mday;
   }
-  if (t.tm_hour != shownBrtHour) {
+  // lange kein Rechner: Licht aus (Uhr läuft unsichtbar weiter)
+  uint32_t idle = hostEver ? millis() - lastHostMs : millis();
+  if (sleepAfterMin && !asleep && idle > (uint32_t)sleepAfterMin * 60000UL) { asleep = true; setBrightness(0); }
+  if (t.tm_hour != shownBrtHour && !asleep) {
     setBrightness(scheduledBrightness(t.tm_hour));
     shownBrtHour = t.tm_hour;
   }
@@ -293,6 +310,7 @@ void handleTheme() {
   hex("m", theme.muted); hex("d", theme.dim); hex("e", theme.edge);
   if (web.hasArg("logo")) theme.logo = constrain(web.arg("logo").toInt(), 0, 3);
   if (web.hasArg("title")) strlcpy(theme.title, web.arg("title").c_str(), sizeof(theme.title));
+  if (web.hasArg("lang")) theme.english = web.arg("lang") == "en";
   if (standalone) drawStandaloneFrame();
   web.send(200, "text/plain", "ok");
 }

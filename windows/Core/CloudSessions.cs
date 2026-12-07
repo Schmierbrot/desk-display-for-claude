@@ -87,7 +87,7 @@ public sealed class CloudSessions
                                    t.State.Plan.ToList(), t.State.LastPrompt, runningIds.Count)
             {
                 Waiting = waiting, Model = t.State.Model, ContextPct = t.State.ContextPct, Branch = t.State.Branch,
-                Activity = waiting ? "Wartet auf dich" : t.State.Activity,
+                Activity = waiting ? "Wartet auf dich" : t.State.Activity, Id = id,
             };
         }).ToList());
     }

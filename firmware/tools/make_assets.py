@@ -26,6 +26,9 @@ MONATE = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August"
 TITLE_CHARS = "".join(chr(c) for c in range(32, 127)) + "ÄÖÜäöüß€·–"
 
 # Lage wie in design.render_idle (Mitte der Zeile)
+WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August",
+          "September", "October", "November", "December"]
 CLOCK_Y, DATE_Y, TITLE_Y = 76, 128, 18
 
 
@@ -105,8 +108,9 @@ def mask_block(name, img, cy):
 
 def main():
     clock = pil_font(66, 330)
-    longest = max((f"{w}, {d}. {m}" for w in WOCHENTAGE for m in MONATE for d in (28, 30)),
-                  key=lambda s: pil_font(19, 600).getlength(s))
+    dates = [f"{w}, {d}. {m}" for w in WOCHENTAGE for m in MONATE for d in (28, 30)]
+    dates += [f"{w}, {m} {d}" for w in WEEKDAYS for m in MONTHS for d in (28, 30)]
+    longest = max(dates, key=lambda s: pil_font(19, 600).getlength(s))
     size = 19
     while size > 14 and pil_font(size, 600).getlength(longest) > 224:
         size -= 1
@@ -116,6 +120,9 @@ def main():
     pill = text_mask("Kein Rechner aktiv", pil_font(16, 620))
     hint1 = text_mask("Sitzungen und Limits erscheinen,", pil_font(12, 560))
     hint2 = text_mask("sobald Mac oder PC läuft.", pil_font(12, 560))
+    pill_en = text_mask("No computer active", pil_font(16, 620))
+    hint1_en = text_mask("Sessions and limits appear", pil_font(12, 560))
+    hint2_en = text_mask("once your Mac or PC is on.", pil_font(12, 560))
 
     parts = [
         "// Automatisch erzeugt von tools/make_assets.py – nicht von Hand ändern.",
@@ -125,12 +132,16 @@ def main():
         "struct GFont { const Glyph *glyphs; uint16_t count; const uint8_t *bits; int16_t baseline; int16_t asc, desc; };",
         "struct AMask { const uint8_t *bits; uint16_t w, h; int16_t y; };",
         f"#define PILL_W {pill.size[0] + 40}",
+        f"#define PILL_W_EN {pill_en.size[0] + 40}",
         font_block("FONT_CLOCK", clock, "0123456789:", baseline_for_middle(clock, CLOCK_Y)),
-        font_block("FONT_DATE", date, "".join(WOCHENTAGE + MONATE) + "0123456789,. ", baseline_for_middle(date, DATE_Y)),
+        font_block("FONT_DATE", date, "".join(WOCHENTAGE + MONATE + WEEKDAYS + MONTHS) + "0123456789,. ", baseline_for_middle(date, DATE_Y)),
         font_block("FONT_TITLE", title, TITLE_CHARS, baseline_for_middle(title, TITLE_Y)),
         mask_block("MASK_PILL", pill, 161),
         mask_block("MASK_HINT1", hint1, 198),
         mask_block("MASK_HINT2", hint2, 215),
+        mask_block("MASK_PILL_EN", pill_en, 161),
+        mask_block("MASK_HINT1_EN", hint1_en, 198),
+        mask_block("MASK_HINT2_EN", hint2_en, 215),
     ]
     with open(OUT, "w") as f:
         f.write("\n\n".join(parts) + "\n")

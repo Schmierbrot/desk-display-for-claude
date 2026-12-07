@@ -35,7 +35,7 @@ struct SettingsView: View {
             sidebar
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
-                    Text(page.rawValue).font(DS.font(26, .bold)).padding(.bottom, 2)
+                    Text(tr(page.rawValue)).font(DS.font(26, .bold)).padding(.bottom, 2)
                     Self.content(page)
                 }
                 .padding(.horizontal, 30).padding(.top, 10).padding(.bottom, 30)
@@ -54,14 +54,14 @@ struct SettingsView: View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 10) {
                 AppMark(size: 22)
-                Text("Claude Display").font(DS.font(14, .bold))
+                Text(tr("Claude Display")).font(DS.font(14, .bold))
             }
             .padding(.horizontal, 12).padding(.top, 14).padding(.bottom, 20)
             ForEach(SettingsPage.allCases) { p in
                 Button { page = p } label: {
                     HStack(spacing: 10) {
                         Image(systemName: p.icon).frame(width: 18)
-                        Text(p.rawValue).font(DS.font(13, page == p ? .semibold : .regular))
+                        Text(tr(p.rawValue)).font(DS.font(13, page == p ? .semibold : .regular))
                         Spacer()
                         if p == .updates && updater.appUpdate {
                             Circle().fill(settings.appTheme.accent2.color).frame(width: 7, height: 7)
@@ -79,7 +79,7 @@ struct SettingsView: View {
                 .buttonStyle(.plain)
             }
             Spacer()
-            Text("Version \(Updater.appVersion)").font(DS.font(11)).foregroundStyle(.secondary).padding(.horizontal, 12).padding(.bottom, 16)
+            Text(tr("Version %@", "\(Updater.appVersion)")).font(DS.font(11)).foregroundStyle(.secondary).padding(.horizontal, 12).padding(.bottom, 16)
         }
         .padding(10)
         .frame(width: DS.w(210))
@@ -123,7 +123,7 @@ struct DisplayPage: View {
     @Bindable private var settings = AppSettings.shared
     private var engine = Engine.shared
     @State private var searching = false
-    @State private var hostField = AppSettings.shared.host
+    @State private var hostField = ""
 
     var body: some View {
         HStack(alignment: .center, spacing: 22) {
@@ -133,47 +133,74 @@ struct DisplayPage: View {
                 Text(statusText).font(DS.font(13)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
         }
-        Card(title: "Verbindung") {
-            Row(label: "Display ansteuern") { Toggle("", isOn: $settings.enabled).toggleStyle(.switch).labelsHidden() }
-            Row(label: "IP-Adresse") {
+        Card(title: tr("Verbindung")) {
+            Row(label: tr("Display ansteuern")) { Toggle("", isOn: $settings.enabled).toggleStyle(.switch).labelsHidden() }
+            // Alle Displays – die App schickt allen dasselbe Bild
+            ForEach(Array(settings.allHosts.enumerated()), id: \.element) { i, host in
+                let st = engine.displays.first { $0.host == host }
+                HStack(spacing: 10) {
+                    Image(systemName: "display").foregroundStyle(.secondary)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(host).font(DS.font(13, .medium)).textSelection(.enabled)
+                        Text(st?.device.map { tr("Firmware %@", $0.version) } ?? (i == 0 ? tr("Hauptdisplay") : tr("Weiteres Display")))
+                            .font(DS.font(11)).foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    StatusChip(status: st?.status ?? .starting)
+                    Button { remove(host) } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary) }
+                        .buttonStyle(.plain).help(tr("Entfernen"))
+                }
+            }
+            Row(label: settings.allHosts.isEmpty ? tr("IP-Adresse") : tr("Weiteres Display")) {
                 HStack {
                     TextField("z. B. 192.168.1.50", text: $hostField).textFieldStyle(.roundedBorder).frame(width: 160)
                         .onSubmit(apply)
-                    Button("Übernehmen", action: apply).buttonStyle(NeonButtonStyle(prominent: false))
-                        .disabled(hostField == settings.host)
+                    Button(tr("Hinzufügen"), action: apply).buttonStyle(NeonButtonStyle(prominent: false))
+                        .disabled(hostField.trimmingCharacters(in: .whitespaces).isEmpty)
                     Button { search() } label: {
-                        if searching { ProgressView().controlSize(.small) } else { Text("Suchen") }
+                        if searching { ProgressView().controlSize(.small) } else { Text(tr("Suchen")) }
                     }
                     .buttonStyle(NeonButtonStyle(prominent: false))
                 }
             }
         }
-        Card(title: "Helligkeit") {
-            slider("Tagsüber", $settings.dayBrightness, "sun.max.fill")
-            Row(label: "Nachts dimmen") { Toggle("", isOn: $settings.nightMode).toggleStyle(.switch).labelsHidden() }
+        Card(title: tr("Helligkeit")) {
+            slider(tr("Tagsüber"), $settings.dayBrightness, "sun.max.fill")
+            Row(label: tr("Nachts dimmen")) { Toggle("", isOn: $settings.nightMode).toggleStyle(.switch).labelsHidden() }
             if settings.nightMode {
-                slider("Nachts", $settings.nightBrightness, "moon.stars.fill")
-                Row(label: "Nachtzeit") {
+                slider(tr("Nachts"), $settings.nightBrightness, "moon.stars.fill")
+                Row(label: tr("Nachtzeit")) {
                     HStack {
                         Picker("", selection: $settings.nightStart) { hours }.labelsHidden().frame(width: 90)
-                        Text("bis").foregroundStyle(.secondary)
+                        Text(tr("bis")).foregroundStyle(.secondary)
                         Picker("", selection: $settings.nightEnd) { hours }.labelsHidden().frame(width: 90)
                     }
                 }
             }
-            Text("Gilt auch, wenn kein Rechner läuft – das Display merkt sich den Plan.")
+            Row(label: tr("Licht aus ohne Rechner"), hint: tr("Läuft so lange kein Rechner, geht das Display aus (ab Firmware 1.2).")) {
+                Picker("", selection: $settings.sleepAfter) {
+                    Text(tr("Nie")).tag(0)
+                    Text("30 min").tag(30)
+                    Text("1 Std.").tag(60)
+                    Text("2 Std.").tag(120)
+                    Text("4 Std.").tag(240)
+                }
+                .labelsHidden().frame(width: 120)
+            }
+            Text(tr("Gilt auch, wenn kein Rechner läuft – das Display merkt sich den Plan."))
                 .font(DS.font(11)).foregroundStyle(.secondary)
         }
         .onChange(of: settings.nightMode) { Engine.shared.settingsChanged() }
         .onChange(of: settings.nightStart) { Engine.shared.settingsChanged() }
         .onChange(of: settings.nightEnd) { Engine.shared.settingsChanged() }
+        .onChange(of: settings.sleepAfter) { Engine.shared.settingsChanged() }
         if let d = engine.device {
-            Card(title: "Gerät") {
-                info("Firmware", d.version)
-                info("IP-Adresse", d.ip)
-                info("WLAN-Signal", "\(d.rssi) dBm · \(signalWord(d.rssi))")
-                info("Läuft seit", Renderer.fmtReset(TimeInterval(d.uptime)))
-                info("Zeigt gerade", d.owner == settings.hostId ? "diesen Mac" : d.owner == 0 ? "eigene Uhr" : "einen anderen Rechner")
+            Card(title: tr("Gerät")) {
+                info(tr("Firmware"), d.version)
+                info(tr("IP-Adresse"), d.ip)
+                info(tr("WLAN-Signal"), "\(d.rssi) dBm · \(signalWord(d.rssi))")
+                info(tr("Läuft seit"), Renderer.fmtReset(TimeInterval(d.uptime)))
+                info(tr("Zeigt gerade"), d.owner == settings.hostId ? tr("diesen Mac") : d.owner == 0 ? tr("eigene Uhr") : tr("einen anderen Rechner"))
             }
         }
     }
@@ -198,18 +225,33 @@ struct DisplayPage: View {
 
     private var statusText: String {
         switch engine.status {
-        case .shown: return "Das Display zeigt die Claude-Sitzungen dieses Macs."
-        case .standby: return "Ein anderer Rechner mit aktiver Claude-Sitzung hat gerade Vorrang. Danach übernimmt dieser Mac wieder."
-        case .error(let m): return "\(m). Prüfe, ob das Display Strom hat und im WLAN ist."
-        case .off: return settings.host.isEmpty ? "Noch kein Display eingerichtet." : "Pausiert – das Display zeigt seine eigene Uhr."
-        case .updating: return "Firmware wird aktualisiert …"
-        case .starting: return "Verbinde mit \(settings.host) …"
+        case .shown: return tr("Das Display zeigt die Claude-Sitzungen dieses Macs.")
+        case .standby: return tr("Ein anderer Rechner mit aktiver Claude-Sitzung hat gerade Vorrang. Danach übernimmt dieser Mac wieder.")
+        case .error(let m): return tr("%@. Prüfe, ob das Display Strom hat und im WLAN ist.", "\(m)")
+        case .off: return settings.host.isEmpty ? tr("Noch kein Display eingerichtet.") : tr("Pausiert – das Display zeigt seine eigene Uhr.")
+        case .updating: return tr("Firmware wird aktualisiert …")
+        case .starting: return tr("Verbinde mit %@ …", "\(settings.host)")
         }
     }
 
-    private func apply() {
-        settings.host = hostField.trimmingCharacters(in: .whitespaces)
-        settings.setupDone = !settings.host.isEmpty
+    /// Display hinzufügen (das erste wird das Hauptdisplay)
+    private func apply() { add(hostField) ; hostField = "" }
+
+    private func add(_ ip: String) {
+        let h = ip.trimmingCharacters(in: .whitespaces)
+        guard !h.isEmpty, !settings.allHosts.contains(h) else { return }
+        if settings.host.isEmpty { settings.host = h } else { settings.extraHosts.append(h) }
+        settings.setupDone = true
+        Engine.shared.settingsChanged()
+    }
+
+    private func remove(_ h: String) {
+        if settings.host == h {
+            settings.host = settings.extraHosts.first ?? ""
+            if !settings.extraHosts.isEmpty { settings.extraHosts.removeFirst() }
+        } else {
+            settings.extraHosts.removeAll { $0 == h }
+        }
         Engine.shared.settingsChanged()
     }
 
@@ -219,13 +261,14 @@ struct DisplayPage: View {
             let found = await Discovery.scan()
             await MainActor.run {
                 searching = false
-                if let d = found.first(where: { $0.kind == .ready }) { hostField = d.ip; apply() }
+                // alle gefundenen Claude Displays hinzufügen, die noch fehlen
+                for d in found where d.kind == .ready { add(d.ip) }
             }
         }
     }
 
     private func signalWord(_ rssi: Int) -> String {
-        rssi > -55 ? "sehr gut" : rssi > -67 ? "gut" : rssi > -75 ? "mäßig" : "schwach"
+        rssi > -55 ? tr("sehr gut") : rssi > -67 ? tr("gut") : rssi > -75 ? tr("mäßig") : tr("schwach")
     }
 }
 
@@ -236,22 +279,32 @@ struct ClaudePage: View {
     private var claude = ClaudeConnect.shared
 
     var body: some View {
-        Card(title: "Konto") {
+        Card(title: tr("Konto")) {
             ClaudeConnectView()
         }
-        Card(title: "Nutzungslimit") {
-            Row(label: "Live-Nutzungslimit", hint: "Etwa jede Minute über deinen Claude-Code-Login.") {
+        Card(title: tr("Nutzungslimit")) {
+            Row(label: tr("Live-Nutzungslimit"), hint: tr("Etwa jede Minute über deinen Claude-Code-Login.")) {
                 Toggle("", isOn: $settings.liveUsage).toggleStyle(.switch).labelsHidden()
             }
         }
-        Card(title: "Sitzungen") {
-            Row(label: "Cloud-Sitzungen anzeigen", hint: "Auch Claude Code im Browser oder in der Cloud – über deinen Claude-Code-Login. Sitzungen auf diesem Rechner haben Vorrang.") {
+        Card(title: tr("Sitzungen")) {
+            Row(label: tr("Cloud-Sitzungen anzeigen"), hint: tr("Auch Claude Code im Browser oder in der Cloud – über deinen Claude-Code-Login. Sitzungen auf diesem Rechner haben Vorrang.")) {
                 Toggle("", isOn: $settings.cloudSessions).toggleStyle(.switch).labelsHidden()
             }
-            Row(label: "Mehrere Sitzungen abwechselnd zeigen", hint: "Arbeiten mehrere gleichzeitig, wechselt das Display alle 8 Sekunden. Wartet eine auf dich, hat sie Vorrang.") {
+            Row(label: tr("Mehrere Sitzungen abwechselnd zeigen"), hint: tr("Arbeiten mehrere gleichzeitig, wechselt das Display alle 8 Sekunden. Wartet eine auf dich, hat sie Vorrang.")) {
                 Toggle("", isOn: $settings.rotateSessions).toggleStyle(.switch).labelsHidden()
             }
         }
+        Card(title: tr("Mitteilungen")) {
+            Row(label: tr("Wenn Claude auf dich wartet"), hint: tr("Rückfrage, Freigabe oder Ende einer Runde mit einer Frage an dich.")) {
+                Toggle("", isOn: $settings.notifyWaiting).toggleStyle(.switch).labelsHidden()
+            }
+            Row(label: tr("Wenn das Limit 90 % erreicht"), hint: tr("Einmal pro 5-Stunden-Fenster.")) {
+                Toggle("", isOn: $settings.notifyLimit).toggleStyle(.switch).labelsHidden()
+            }
+        }
+        .onChange(of: settings.notifyWaiting) { if settings.notifyWaiting { Notifier.shared.requestPermission() } }
+        .onChange(of: settings.notifyLimit) { if settings.notifyLimit { Notifier.shared.requestPermission() } }
     }
 }
 
@@ -282,16 +335,16 @@ struct ClaudeConnectView: View {
                 VStack(alignment: .leading, spacing: 10) {
                     HStack(spacing: 8) {
                         ProgressView().controlSize(.small)
-                        Text("Melde dich im Browser bei Claude an …").font(DS.font(12.5))
+                        Text(tr("Melde dich im Browser bei Claude an …")).font(DS.font(12.5))
                         Spacer()
                         if claude.loginURL != nil {
-                            Button("Seite erneut öffnen") { claude.openLoginPage() }.buttonStyle(NeonButtonStyle(prominent: false))
+                            Button(tr("Seite erneut öffnen")) { claude.openLoginPage() }.buttonStyle(NeonButtonStyle(prominent: false))
                         }
                     }
                     if claude.needsCode {
                         HStack {
-                            TextField("Code aus dem Browser einfügen", text: $code).textFieldStyle(.roundedBorder)
-                            Button("Bestätigen") { claude.submitCode(code); code = "" }.buttonStyle(NeonButtonStyle())
+                            TextField(tr("Code aus dem Browser einfügen"), text: $code).textFieldStyle(.roundedBorder)
+                            Button(tr("Bestätigen")) { claude.submitCode(code); code = "" }.buttonStyle(NeonButtonStyle())
                         }
                     }
                 }
@@ -307,32 +360,32 @@ struct ClaudeConnectView: View {
 
     private var title: String {
         switch claude.state {
-        case .checking: return "Prüfe Claude …"
-        case .notInstalled: return "Claude Code fehlt"
-        case .installing: return "Claude Code wird installiert …"
-        case .loggedOut: return "Nicht angemeldet"
-        case .loggingIn: return "Anmeldung läuft"
-        case .connected(let plan): return plan.map { "Verbunden · \($0)" } ?? "Verbunden"
+        case .checking: return tr("Prüfe Claude …")
+        case .notInstalled: return tr("Claude Code fehlt")
+        case .installing: return tr("Claude Code wird installiert …")
+        case .loggedOut: return tr("Nicht angemeldet")
+        case .loggingIn: return tr("Anmeldung läuft")
+        case .connected(let plan): return plan.map { tr("Verbunden · %@", "\($0)") } ?? tr("Verbunden")
         case .failed(let m): return m
         }
     }
 
     private var subtitle: String {
         switch claude.state {
-        case .notInstalled: return "Die App liest Sitzungen und Limit über die offizielle Claude-Code-App. Sie wird mit einem Klick installiert."
-        case .loggedOut: return "Melde dich mit deinem eigenen Claude-Konto an (Pro oder Max)."
-        case .connected: return "Sitzungen und Nutzungslimit kommen aus deinem Claude-Code-Login."
-        case .installing: return "Offizieller Installer von claude.ai"
-        default: return "Claude Code"
+        case .notInstalled: return tr("Die App liest Sitzungen und Limit über die offizielle Claude-Code-App. Sie wird mit einem Klick installiert.")
+        case .loggedOut: return tr("Melde dich mit deinem eigenen Claude-Konto an (Pro oder Max).")
+        case .connected: return tr("Sitzungen und Nutzungslimit kommen aus deinem Claude-Code-Login.")
+        case .installing: return tr("Offizieller Installer von claude.ai")
+        default: return tr("Claude Code")
         }
     }
 
     @ViewBuilder private var action: some View {
         switch claude.state {
-        case .notInstalled, .failed: Button("Claude Code installieren") { claude.install() }.buttonStyle(NeonButtonStyle())
-        case .loggedOut: Button("Mit Claude anmelden") { claude.login() }.buttonStyle(NeonButtonStyle())
-        case .loggingIn: Button("Abbrechen") { claude.cancel() }.buttonStyle(NeonButtonStyle(prominent: false))
-        case .connected: Button("Abmelden") { claude.logout() }.buttonStyle(NeonButtonStyle(prominent: false))
+        case .notInstalled, .failed: Button(tr("Claude Code installieren")) { claude.install() }.buttonStyle(NeonButtonStyle())
+        case .loggedOut: Button(tr("Mit Claude anmelden")) { claude.login() }.buttonStyle(NeonButtonStyle())
+        case .loggingIn: Button(tr("Abbrechen")) { claude.cancel() }.buttonStyle(NeonButtonStyle(prominent: false))
+        case .connected: Button(tr("Abmelden")) { claude.logout() }.buttonStyle(NeonButtonStyle(prominent: false))
         default: ProgressView().controlSize(.small)
         }
     }
@@ -342,9 +395,9 @@ struct ClaudeConnectView: View {
 
 /// Beispieldaten für die Vorschau der Vorlagen
 enum Sample {
-    static let session = SessionInfo(name: "Mein Projekt", secs: 754,
+    static let session = SessionInfo(name: tr("Mein Projekt"), secs: 754,
                                      plan: [PlanItem(text: "a", status: "completed"), PlanItem(text: "b", status: "completed"),
-                                            PlanItem(text: "Tests schreiben", status: "in_progress"), PlanItem(text: "d", status: "pending")],
+                                            PlanItem(text: tr("Tests schreiben"), status: "in_progress"), PlanItem(text: "d", status: "pending")],
                                      prompt: nil, busyCount: 1)
     static let usage = Usage(five: UsageWindow(pct: 42, reset: Date().addingTimeInterval(7200)),
                              week: UsageWindow(pct: 67, reset: Date().addingTimeInterval(170_000)), stale: nil)
@@ -358,43 +411,45 @@ struct AppearancePage: View {
     @State private var previews: [String: CGImage] = [:]
 
     var body: some View {
-        Card(title: "Display – Vorlage") {
+        Card(title: tr("Display – Vorlage")) {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 14)], spacing: 14) {
                 ForEach(Themes.presets) { p in
                     themeTile(id: p.id, name: p.name, image: previews[p.id])
                 }
-                themeTile(id: "custom", name: "Eigene", image: previews["custom"])
+                themeTile(id: "custom", name: tr("Eigene"), image: previews["custom"])
             }
         }
         if settings.displayThemeId == "custom" { displayEditor }
 
-        Card(title: "Display – Layout") {
+        Card(title: tr("Display – Layout")) {
             HStack(spacing: 14) {
                 ForEach(LayoutPresets.all) { p in layoutTile(p) }
                 if !LayoutPresets.all.contains(where: { $0.layout == settings.displayLayout }) {
-                    layoutTile(LayoutPreset(id: "custom", name: "Eigenes", layout: settings.displayLayout))
+                    layoutTile(LayoutPreset(id: "custom", name: tr("Eigenes"), layout: settings.displayLayout))
                 }
             }
             HStack(spacing: 12) {
-                Button { LayoutEditorWindow.show() } label: { Label("Layout-Editor öffnen", systemImage: "rectangle.3.group") }
+                Button { LayoutEditorWindow.show() } label: { Label(tr("Layout-Editor öffnen"), systemImage: "rectangle.3.group") }
                     .buttonStyle(NeonButtonStyle())
-                Text("Elemente frei verschieben, skalieren, ausblenden und eigene Texte hinzufügen.")
+                Text(tr("Elemente frei verschieben, skalieren, ausblenden und eigene Texte hinzufügen."))
                     .font(DS.font(11.5)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
         }
 
-        Card(title: "App – Farben") {
+        WeatherCard()
+
+        Card(title: tr("App – Farben")) {
             HStack(spacing: 12) {
                 ForEach(Themes.presets) { p in appChip(id: p.id, name: p.name, theme: p.app) }
-                appChip(id: "custom", name: "Eigene", theme: settings.appCustom)
+                appChip(id: "custom", name: tr("Eigene"), theme: settings.appCustom)
             }
             if settings.appThemeId == "custom" {
                 Divider().opacity(0.3)
-                colorRow("Akzent", $settings.appCustom.accent)
-                colorRow("Akzent 2 (Verlauf)", $settings.appCustom.accent2)
-                colorRow("Hintergrund", $settings.appCustom.background)
-                colorRow("Karten", $settings.appCustom.surface)
-                Menu("Aus Vorlage übernehmen") {
+                colorRow(tr("Akzent"), $settings.appCustom.accent)
+                colorRow(tr("Akzent 2 (Verlauf)"), $settings.appCustom.accent2)
+                colorRow(tr("Hintergrund"), $settings.appCustom.background)
+                colorRow(tr("Karten"), $settings.appCustom.surface)
+                Menu(tr("Aus Vorlage übernehmen")) {
                     ForEach(Themes.presets) { p in Button(p.name) { settings.appCustom = p.app } }
                 }
                 .frame(width: 200)
@@ -405,32 +460,32 @@ struct AppearancePage: View {
     }
 
     private var displayEditor: some View {
-        Card(title: "Eigenes Display-Design") {
-            Row(label: "Titel oben", hint: "Text neben dem Logo") {
-                TextField("Titel", text: $settings.displayCustom.title).textFieldStyle(.roundedBorder).frame(width: 200)
+        Card(title: tr("Eigenes Display-Design")) {
+            Row(label: tr("Titel oben"), hint: tr("Text neben dem Logo")) {
+                TextField(tr("Titel"), text: $settings.displayCustom.title).textFieldStyle(.roundedBorder).frame(width: 200)
             }
-            Row(label: "Logo") {
+            Row(label: tr("Logo")) {
                 Picker("", selection: $settings.displayCustom.logo) {
                     ForEach(LogoStyle.allCases) { Text($0.label).tag($0) }
                 }
                 .pickerStyle(.segmented).labelsHidden().frame(width: 300)
             }
             Divider().opacity(0.3)
-            colorRow("Akzent", $settings.displayCustom.accent)
-            colorRow("Akzent 2 (Verlauf)", $settings.displayCustom.accent2)
-            colorRow("Text", $settings.displayCustom.text)
-            colorRow("Text gedämpft", $settings.displayCustom.muted)
-            colorRow("Text schwach", $settings.displayCustom.dim)
-            colorRow("Rahmen", $settings.displayCustom.edge)
-            colorRow("Balken-Hintergrund", $settings.displayCustom.track)
-            colorRow("Gut (unter 60 %)", $settings.displayCustom.good)
-            colorRow("Achtung (60–85 %)", $settings.displayCustom.warn)
-            colorRow("Kritisch (über 85 %)", $settings.displayCustom.bad)
-            Menu("Aus Vorlage übernehmen") {
+            colorRow(tr("Akzent"), $settings.displayCustom.accent)
+            colorRow(tr("Akzent 2 (Verlauf)"), $settings.displayCustom.accent2)
+            colorRow(tr("Text"), $settings.displayCustom.text)
+            colorRow(tr("Text gedämpft"), $settings.displayCustom.muted)
+            colorRow(tr("Text schwach"), $settings.displayCustom.dim)
+            colorRow(tr("Rahmen"), $settings.displayCustom.edge)
+            colorRow(tr("Balken-Hintergrund"), $settings.displayCustom.track)
+            colorRow(tr("Gut (unter 60 %)"), $settings.displayCustom.good)
+            colorRow(tr("Achtung (60–85 %)"), $settings.displayCustom.warn)
+            colorRow(tr("Kritisch (über 85 %)"), $settings.displayCustom.bad)
+            Menu(tr("Aus Vorlage übernehmen")) {
                 ForEach(Themes.presets) { p in Button(p.name) { settings.displayCustom = p.display } }
             }
             .frame(width: 200)
-            Text("Tipp: Dunkle Grautöne zeigt das Display heller als hier – Rahmen und Balken-Hintergrund lieber dunkel wählen.")
+            Text(tr("Tipp: Dunkle Grautöne zeigt das Display heller als hier – Rahmen und Balken-Hintergrund lieber dunkel wählen."))
                 .font(DS.font(11)).foregroundStyle(.secondary)
         }
     }
@@ -522,42 +577,45 @@ struct UpdatesPage: View {
     @State private var showFirmwareFile = false
 
     var body: some View {
-        Card(title: "App") {
-            Row(label: "Installiert", hint: updater.latest.map { "Neueste: \($0.appVersion)" }) {
+        Card(title: tr("App")) {
+            Row(label: tr("Installiert"), hint: updater.latest.map { tr("Neueste: %@", "\($0.appVersion)") }) {
                 Text(Updater.appVersion).font(DS.font(13, .semibold))
             }
             HStack {
                 if updater.appUpdate {
-                    Button("Auf \(updater.latest!.appVersion) aktualisieren") { Task { await updater.installApp() } }
+                    Button(tr("Auf %@ aktualisieren", "\(updater.latest!.appVersion)")) { Task { await updater.installApp() } }
                         .buttonStyle(NeonButtonStyle())
                 }
                 Button { Task { await updater.check() } } label: {
-                    if updater.checking { ProgressView().controlSize(.small) } else { Text("Nach Updates suchen") }
+                    if updater.checking { ProgressView().controlSize(.small) } else { Text(tr("Nach Updates suchen")) }
                 }
                 .buttonStyle(NeonButtonStyle(prominent: !updater.appUpdate))
                 if let page = updater.latest?.page {
-                    Button("Auf GitHub ansehen") { NSWorkspace.shared.open(page) }.buttonStyle(NeonButtonStyle(prominent: false))
+                    Button(tr("Auf GitHub ansehen")) { NSWorkspace.shared.open(page) }.buttonStyle(NeonButtonStyle(prominent: false))
                 }
             }
             if let m = updater.message { Text(m).font(DS.font(12)).foregroundStyle(.secondary) }
-            Row(label: "Automatisch prüfen", hint: "Einmal täglich auf GitHub") {
+            Row(label: tr("Automatisch prüfen"), hint: tr("Einmal täglich auf GitHub")) {
                 Toggle("", isOn: $settings.autoUpdate).toggleStyle(.switch).labelsHidden()
             }
         }
-        Card(title: "Display-Firmware") {
-            Row(label: "Auf dem Display") { Text(engine.device?.version ?? "unbekannt").foregroundStyle(.secondary) }
-            Row(label: "Neueste") { Text(updater.latest?.firmwareVersion ?? Updater.bundledFirmware).foregroundStyle(.secondary) }
+        Card(title: tr("Display-Firmware")) {
+            Row(label: tr("Auf dem Display")) { Text(engine.device?.version ?? tr("unbekannt")).foregroundStyle(.secondary) }
+            Row(label: tr("Neueste")) { Text(updater.latest?.firmwareVersion ?? Updater.bundledFirmware).foregroundStyle(.secondary) }
+            Row(label: tr("Automatisch aktualisieren"), hint: tr("Neue Firmware ohne Klick aufspielen – nur wenn gerade keine Sitzung läuft.")) {
+                Toggle("", isOn: $settings.autoFirmware).toggleStyle(.switch).labelsHidden()
+            }
             HStack {
                 if updater.firmwareUpdate(device: engine.device?.version) {
-                    Button("Firmware \(updater.latest!.firmwareVersion!) aufspielen") { Task { await updater.installFirmware() } }
+                    Button(tr("Firmware %@ aufspielen", "\(updater.latest!.firmwareVersion!)")) { Task { await updater.installFirmware() } }
                         .buttonStyle(NeonButtonStyle())
                 } else if let url = FirmwarePage.bundled, engine.device != nil {
-                    Button("Mitgelieferte Firmware \(Updater.bundledFirmware) aufspielen") {
+                    Button(tr("Mitgelieferte Firmware %@ aufspielen", "\(Updater.bundledFirmware)")) {
                         if let data = try? Data(contentsOf: url) { Engine.shared.updateFirmware(data: data, filename: "firmware.bin.gz") }
                     }
                     .buttonStyle(NeonButtonStyle(prominent: false))
                 }
-                Button("Datei wählen …", action: FirmwarePage.pickFile).buttonStyle(NeonButtonStyle(prominent: false))
+                Button(tr("Datei wählen …"), action: FirmwarePage.pickFile).buttonStyle(NeonButtonStyle(prominent: false))
             }
             .disabled(engine.status == .updating)
             if let p = engine.updateProgress {
@@ -569,7 +627,7 @@ struct UpdatesPage: View {
                     Text(m).foregroundStyle(.secondary)
                 }
             }
-            Text("Das Update läuft über WLAN und dauert etwa 20 Sekunden. Das Display startet danach neu.")
+            Text(tr("Das Update läuft über WLAN und dauert etwa 20 Sekunden. Das Display startet danach neu."))
                 .font(DS.font(11)).foregroundStyle(.secondary)
         }
     }
@@ -582,7 +640,7 @@ enum FirmwarePage {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [UTType(filenameExtension: "bin") ?? .data, UTType(filenameExtension: "gz") ?? .data]
         panel.allowsMultipleSelection = false
-        panel.message = "Firmware-Datei (.bin oder .bin.gz) für das Claude Display wählen"
+        panel.message = tr("Firmware-Datei (.bin oder .bin.gz) für das Claude Display wählen")
         guard panel.runModal() == .OK, let url = panel.url, let data = try? Data(contentsOf: url) else { return }
         Engine.shared.updateFirmware(data: data, filename: url.lastPathComponent)
     }
@@ -596,25 +654,35 @@ struct GeneralPage: View {
     @State private var loginError: String?
 
     var body: some View {
-        Card(title: "Darstellung der App") {
+        Card(title: tr("Darstellung der App")) {
             HStack(spacing: 12) {
                 ModeCard(mode: "menubar", selected: settings.appMode == "menubar") { setMode("menubar") }
                 ModeCard(mode: "window", selected: settings.appMode == "window") { setMode("window") }
             }
         }
-        Card(title: "Schriftgröße") {
+        Card(title: tr("Schriftgröße")) {
             Picker("", selection: $settings.textScale) {
-                Text("Klein").tag(0.9)
-                Text("Normal").tag(1.0)
-                Text("Groß").tag(1.15)
-                Text("Sehr groß").tag(1.3)
+                Text(tr("Klein")).tag(0.9)
+                Text(tr("Normal")).tag(1.0)
+                Text(tr("Groß")).tag(1.15)
+                Text(tr("Sehr groß")).tag(1.3)
             }
             .pickerStyle(.segmented).labelsHidden()
-            Text("Gilt für alle Fenster der App. Die Schrift auf dem Display stellst du im Layout-Editor ein.")
+            Text(tr("Gilt für alle Fenster der App. Die Schrift auf dem Display stellst du im Layout-Editor ein."))
                 .font(DS.font(11)).foregroundStyle(.secondary)
         }
-        Card(title: "Start") {
-            Row(label: "Beim Anmelden starten") {
+        Card(title: tr("Sprache")) {
+            Picker("", selection: $settings.language) {
+                Text(tr("Wie das System")).tag("auto")
+                Text(tr("Deutsch")).tag("de")
+                Text(tr("English")).tag("en")
+            }
+            .pickerStyle(.segmented).labelsHidden()
+            .onChange(of: settings.language) { Engine.shared.settingsChanged() }
+            Text(tr("Gilt für die App und das Display.")).font(DS.font(11)).foregroundStyle(.secondary)
+        }
+        Card(title: tr("Start")) {
+            Row(label: tr("Beim Anmelden starten")) {
                 Toggle("", isOn: $login).toggleStyle(.switch).labelsHidden()
                     .onChange(of: login) { _, on in
                         do { try LoginItem.set(on) } catch {
@@ -625,13 +693,13 @@ struct GeneralPage: View {
             }
             if let loginError { Text(loginError).foregroundStyle(.red).font(DS.font(11)) }
         }
-        Card(title: "Über") {
-            Row(label: "Version") { Text(Updater.appVersion).foregroundStyle(.secondary) }
-            Row(label: "Rechner-Kennung") { Text(String(format: "%08X", settings.hostId)).foregroundStyle(.secondary).textSelection(.enabled) }
+        Card(title: tr("Über")) {
+            Row(label: tr("Version")) { Text(Updater.appVersion).foregroundStyle(.secondary) }
+            Row(label: tr("Rechner-Kennung")) { Text(String(format: "%08X", settings.hostId)).foregroundStyle(.secondary).textSelection(.enabled) }
             HStack {
-                Button("Einrichtungs-Assistent starten") { SetupWindow.show() }.buttonStyle(NeonButtonStyle(prominent: false))
+                Button(tr("Einrichtungs-Assistent starten")) { SetupWindow.show() }.buttonStyle(NeonButtonStyle(prominent: false))
                 if let repo = Updater.repo, let url = URL(string: "https://github.com/\(repo)") {
-                    Button("Projekt auf GitHub") { NSWorkspace.shared.open(url) }.buttonStyle(NeonButtonStyle(prominent: false))
+                    Button(tr("Projekt auf GitHub")) { NSWorkspace.shared.open(url) }.buttonStyle(NeonButtonStyle(prominent: false))
                 }
             }
         }
@@ -655,9 +723,9 @@ struct ModeCard: View {
             VStack(alignment: .leading, spacing: 10) {
                 Image(systemName: mode == "window" ? "macwindow" : "menubar.rectangle")
                     .font(DS.sys(size: 28, weight: .light)).foregroundStyle(t.gradient)
-                Text(mode == "window" ? "App-Fenster" : "Menüleiste").font(DS.font(14, .semibold))
-                Text(mode == "window" ? "Großes Dashboard mit Dock-Symbol – wie eine normale App."
-                                      : "Unauffällig oben in der Menüleiste, ein Klick öffnet das Panel.")
+                Text(mode == "window" ? tr("App-Fenster") : tr("Menüleiste")).font(DS.font(14, .semibold))
+                Text(mode == "window" ? tr("Großes Dashboard mit Dock-Symbol – wie eine normale App.")
+                                      : tr("Unauffällig oben in der Menüleiste, ein Klick öffnet das Panel."))
                     .font(DS.font(11.5)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -669,5 +737,75 @@ struct ModeCard: View {
             }
         }
         .buttonStyle(.plain)
+    }
+}
+
+
+/// Ort fürs Wetter auf dem Ruhe-Bildschirm
+struct WeatherCard: View {
+    @Bindable private var settings = AppSettings.shared
+    private var weather = Weather.shared
+    @State private var query = ""
+    @State private var results: [Weather.Place] = []
+    @State private var searching = false
+
+    var body: some View {
+        Card(title: tr("Wetter")) {
+            if settings.weatherPlace.isEmpty {
+                Text(tr("Zeigt das Wetter auf dem Ruhe-Bildschirm. Daten von Open-Meteo – geschickt werden nur die Koordinaten deines Orts."))
+                    .font(DS.font(12)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            } else {
+                Row(label: settings.weatherPlace, hint: weather.now.map { "\(Int($0.temp.rounded()))° · \(Weather.text(Weather.kind($0.code)))" } ?? tr("Wird geladen …")) {
+                    Button(tr("Entfernen")) { settings.weatherPlace = ""; Weather.shared.refresh() }.buttonStyle(NeonButtonStyle(prominent: false))
+                }
+            }
+            HStack {
+                TextField(tr("Ort, z. B. Berlin"), text: $query).textFieldStyle(.roundedBorder).onSubmit(search)
+                Button { search() } label: {
+                    if searching { ProgressView().controlSize(.small) } else { Text(tr("Suchen")) }
+                }
+                .buttonStyle(NeonButtonStyle(prominent: false)).disabled(query.trimmingCharacters(in: .whitespaces).isEmpty)
+            }
+            ForEach(results) { p in
+                Button { choose(p) } label: {
+                    HStack {
+                        Image(systemName: "mappin.circle").foregroundStyle(.secondary)
+                        Text(p.name).font(DS.font(13, .medium))
+                        Text(p.detail).font(DS.font(11)).foregroundStyle(.secondary)
+                        Spacer()
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+
+    private func search() {
+        let q = query.trimmingCharacters(in: .whitespaces)
+        guard !q.isEmpty else { return }
+        searching = true
+        Task {
+            let r = await Weather.search(q)
+            await MainActor.run { results = r; searching = false }
+        }
+    }
+
+    private func choose(_ p: Weather.Place) {
+        settings.weatherLat = p.lat; settings.weatherLon = p.lon
+        settings.weatherPlace = p.name
+        results = []; query = ""
+        Weather.shared.refresh()
+        // Wetter auf dem Ruhe-Bildschirm einblenden – anstelle von „Alles ruhig“, falls noch aus
+        var l = settings.displayLayout
+        if let wi = l.idle.firstIndex(where: { $0.kind == .weather }), !l.idle[wi].visible {
+            if let ci = l.idle.firstIndex(where: { $0.kind == .calm && $0.visible }) {
+                let c = l.idle[ci]
+                l.idle[wi].x = 10; l.idle[wi].y = c.y; l.idle[wi].w = 220; l.idle[wi].h = c.h
+                l.idle[ci].visible = false
+            }
+            l.idle[wi].visible = true
+            settings.displayLayout = l
+        }
     }
 }

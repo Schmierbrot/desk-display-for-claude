@@ -56,7 +56,7 @@ enum Discovery {
     /// Prüft eine Adresse: unsere Firmware oder SmallTV-Ultra mit Original-Firmware?
     static func probe(_ ip: String) async -> FoundDevice? {
         if let d = await json("http://\(ip)/"), d["fw"] as? String == "claude-display" {
-            return FoundDevice(ip: ip, kind: .ready, detail: "Claude Display · Firmware \(d["ver"] as? String ?? "1.x")")
+            return FoundDevice(ip: ip, kind: .ready, detail: tr("Claude Display · Firmware %@", "\(d["ver"] as? String ?? "1.x")"))
         }
         if let d = await json("http://\(ip)/v.json"), let m = d["m"] as? String, m.lowercased().contains("smalltv") {
             return FoundDevice(ip: ip, kind: .stock, detail: "\(m) · Original-Firmware \(d["v"] as? String ?? "")")
@@ -119,7 +119,7 @@ final class SetupModel {
     func checkManual() {
         let ip = manualIP.trimmingCharacters(in: .whitespaces)
         guard !ip.isEmpty else { return }
-        manualMessage = "Prüfe \(ip) …"
+        manualMessage = tr("Prüfe %@ …", "\(ip)")
         Task {
             let d = await Discovery.probe(ip)
             await MainActor.run {
@@ -128,7 +128,7 @@ final class SetupModel {
                     selected = d
                     manualMessage = nil
                 } else {
-                    manualMessage = "Unter \(ip) antwortet kein SmallTV-Ultra."
+                    manualMessage = tr("Unter %@ antwortet kein SmallTV-Ultra.", "\(ip)")
                 }
             }
         }
@@ -144,7 +144,7 @@ final class SetupModel {
 
     func flash() {
         guard let d = selected, let url = FirmwarePage.bundled, let data = try? Data(contentsOf: url) else {
-            flashError = "Keine Firmware in der App enthalten."; return
+            flashError = tr("Keine Firmware in der App enthalten."); return
         }
         flashing = true; flashError = nil; flashProgress = 0
         DisplayClient(host: d.ip, hostId: 0).uploadFirmware(data, filename: "firmware.bin.gz", progress: { p in
@@ -300,8 +300,8 @@ struct SetupView: View {
         VStack(spacing: 26) {
             Spacer()
             AppMark(size: 96, spinning: true)
-            title("Willkommen bei Claude Display",
-                  "Dein Schreibtisch-Display für Claude Code: laufende Sitzungen, Fortschritt und dein Nutzungslimit – live.")
+            title(tr("Willkommen bei Claude Display"),
+                  tr("Dein Schreibtisch-Display für Claude Code: laufende Sitzungen, Fortschritt und dein Nutzungslimit – live."))
             Button("Los geht's") { model.page = .claude; ClaudeConnect.shared.refresh() }
                 .buttonStyle(NeonButtonStyle())
             Spacer()
@@ -311,16 +311,16 @@ struct SetupView: View {
     // 2 – Suchen
     private var search: some View {
         VStack(spacing: 18) {
-            title("Display finden", model.scanning ? "Ich suche in deinem WLAN …" : "Wähle dein Display aus.")
+            title(tr("Display finden"), model.scanning ? tr("Ich suche in deinem WLAN …") : tr("Wähle dein Display aus."))
                 .padding(.top, 26)
             ScrollView {
                 VStack(spacing: 10) {
                     ForEach(model.devices) { d in deviceRow(d) }
                     if model.scanning {
-                        HStack(spacing: 10) { ProgressView().controlSize(.small); Text("Suche läuft …").foregroundStyle(.secondary) }
+                        HStack(spacing: 10) { ProgressView().controlSize(.small); Text(tr("Suche läuft …")).foregroundStyle(.secondary) }
                             .frame(maxWidth: .infinity).glass(14)
                     } else if model.devices.isEmpty {
-                        Text("Nichts gefunden. Ist das Display eingeschaltet und im selben WLAN? Bei der Original-Firmware steht die IP-Adresse unten auf dem Display.")
+                        Text(tr("Nichts gefunden. Ist das Display eingeschaltet und im selben WLAN? Bei der Original-Firmware steht die IP-Adresse unten auf dem Display."))
                             .font(DS.font(12)).foregroundStyle(.secondary).multilineTextAlignment(.center).glass(14)
                     }
                 }
@@ -328,14 +328,14 @@ struct SetupView: View {
             .scrollIndicators(.never)
             .frame(maxHeight: 220)
             HStack {
-                TextField("IP-Adresse selbst eingeben", text: $model.manualIP).textFieldStyle(.roundedBorder).frame(width: 220)
+                TextField(tr("IP-Adresse selbst eingeben"), text: $model.manualIP).textFieldStyle(.roundedBorder).frame(width: 220)
                     .onSubmit(model.checkManual)
-                Button("Prüfen", action: model.checkManual).buttonStyle(NeonButtonStyle(prominent: false))
-                Button("Erneut suchen", action: model.startScan).buttonStyle(NeonButtonStyle(prominent: false)).disabled(model.scanning)
+                Button(tr("Prüfen"), action: model.checkManual).buttonStyle(NeonButtonStyle(prominent: false))
+                Button(tr("Erneut suchen"), action: model.startScan).buttonStyle(NeonButtonStyle(prominent: false)).disabled(model.scanning)
             }
             if let m = model.manualMessage { Text(m).font(DS.font(12)).foregroundStyle(.secondary) }
             Spacer()
-            Button("Weiter") { model.next() }.buttonStyle(NeonButtonStyle()).disabled(model.selected == nil)
+            Button(tr("Weiter")) { model.next() }.buttonStyle(NeonButtonStyle()).disabled(model.selected == nil)
                 .padding(.bottom, 28)
         }
     }
@@ -351,7 +351,7 @@ struct SetupView: View {
                     Text(d.detail).font(DS.font(12)).foregroundStyle(.secondary)
                 }
                 Spacer()
-                Text(d.kind == .ready ? "Bereit" : "Einrichtung nötig").font(DS.font(11, .bold))
+                Text(d.kind == .ready ? tr("Bereit") : tr("Einrichtung nötig")).font(DS.font(11, .bold))
                     .foregroundStyle(d.kind == .ready ? good : warn)
                     .padding(.horizontal, 9).padding(.vertical, 4)
                     .background(Capsule().fill((d.kind == .ready ? good : warn).opacity(0.15)))
@@ -367,27 +367,27 @@ struct SetupView: View {
     // 3 – Firmware aufspielen
     private var flash: some View {
         VStack(spacing: 18) {
-            title("Claude-Firmware aufspielen",
-                  "Dein SmallTV-Ultra läuft noch mit der Original-Firmware. Für die Live-Anzeige bekommt es unsere Firmware – per WLAN, ohne Kabel.")
+            title(tr("Claude-Firmware aufspielen"),
+                  tr("Dein SmallTV-Ultra läuft noch mit der Original-Firmware. Für die Live-Anzeige bekommt es unsere Firmware – per WLAN, ohne Kabel."))
                 .padding(.top, 26)
             VStack(alignment: .leading, spacing: 10) {
-                Label("Wetter- und Fotofunktionen der Original-Firmware sind danach weg.", systemImage: "exclamationmark.triangle.fill")
-                Label("Zurück zur Original-Firmware kann GeekMagic einen Aktivierungscode verlangen.", systemImage: "key.fill")
-                Label("Während des Updates (ca. 20 s) das Display nicht vom Strom trennen.", systemImage: "bolt.slash.fill")
+                Label(tr("Wetter- und Fotofunktionen der Original-Firmware sind danach weg."), systemImage: "exclamationmark.triangle.fill")
+                Label(tr("Zurück zur Original-Firmware kann GeekMagic einen Aktivierungscode verlangen."), systemImage: "key.fill")
+                Label(tr("Während des Updates (ca. 20 s) das Display nicht vom Strom trennen."), systemImage: "bolt.slash.fill")
             }
             .font(DS.font(12.5)).foregroundStyle(settings.displayTheme.warn.color)
             .frame(maxWidth: .infinity, alignment: .leading)
             .glass(16, highlight: settings.displayTheme.warn.color)
-            Toggle("Ich habe das verstanden", isOn: $model.riskAccepted).toggleStyle(.checkbox)
+            Toggle(tr("Ich habe das verstanden"), isOn: $model.riskAccepted).toggleStyle(.checkbox)
             if model.flashing {
                 GradientBar(value: model.flashProgress, colors: [settings.appTheme.accent.color, settings.appTheme.accent2.color], height: 8)
-                Text("Firmware wird übertragen …").font(DS.font(12)).foregroundStyle(.secondary)
+                Text(tr("Firmware wird übertragen …")).font(DS.font(12)).foregroundStyle(.secondary)
             }
-            if let e = model.flashError { Text("Fehlgeschlagen: \(e)").font(DS.font(12)).foregroundStyle(settings.displayTheme.bad.color) }
+            if let e = model.flashError { Text(tr("Fehlgeschlagen: %@", "\(e)")).font(DS.font(12)).foregroundStyle(settings.displayTheme.bad.color) }
             Spacer()
             HStack {
-                Button("Zurück") { model.page = .search }.buttonStyle(NeonButtonStyle(prominent: false)).disabled(model.flashing)
-                Button("Jetzt aufspielen", action: model.flash).buttonStyle(NeonButtonStyle())
+                Button(tr("Zurück")) { model.page = .search }.buttonStyle(NeonButtonStyle(prominent: false)).disabled(model.flashing)
+                Button(tr("Jetzt aufspielen"), action: model.flash).buttonStyle(NeonButtonStyle())
                     .disabled(!model.riskAccepted || model.flashing)
             }
             .padding(.bottom, 28)
@@ -397,20 +397,20 @@ struct SetupView: View {
     // 4 – WLAN
     private var wifi: some View {
         VStack(spacing: 20) {
-            title("Display ins WLAN bringen",
-                  "Die neue Firmware ist drauf. Jetzt braucht das Display einmal deine WLAN-Daten.")
+            title(tr("Display ins WLAN bringen"),
+                  tr("Die neue Firmware ist drauf. Jetzt braucht das Display einmal deine WLAN-Daten."))
                 .padding(.top, 26)
             VStack(alignment: .leading, spacing: 14) {
-                step(1, "Öffne auf dem Handy die WLAN-Liste und verbinde dich mit „Claude-Display-Setup“ (ohne Passwort).")
+                step(1, tr("Öffne auf dem Handy die WLAN-Liste und verbinde dich mit „Claude-Display-Setup“ (ohne Passwort)."))
                 step(2, "Die Einrichtungsseite öffnet sich von selbst – sonst http://192.168.4.1 im Browser aufrufen.")
-                step(3, "Tippe auf „Configure WiFi“, wähle dein WLAN, gib das Passwort ein und speichere.")
+                step(3, tr("Tippe auf „Configure WiFi“, wähle dein WLAN, gib das Passwort ein und speichere."))
             }
             .glass(18)
             HStack(spacing: 10) {
                 ProgressView().controlSize(.small)
-                Text("Warte auf das Display … es meldet sich hier automatisch.").font(DS.font(13)).foregroundStyle(.secondary)
+                Text(tr("Warte auf das Display … es meldet sich hier automatisch.")).font(DS.font(13)).foregroundStyle(.secondary)
             }
-            Text("Verbindet sich das Display schon von selbst, geht es gleich weiter.")
+            Text(tr("Verbindet sich das Display schon von selbst, geht es gleich weiter."))
                 .font(DS.font(11)).foregroundStyle(.secondary)
             Spacer()
         }
@@ -427,7 +427,7 @@ struct SetupView: View {
     // 5 – Aussehen
     private var look: some View {
         VStack(spacing: 18) {
-            title("Wähle deinen Look", "Für Display und App. Später jederzeit unter Einstellungen → Darstellung änderbar.")
+            title(tr("Wähle deinen Look"), tr("Für Display und App. Später jederzeit unter Einstellungen → Darstellung änderbar."))
                 .padding(.top, 26)
             LazyVGrid(columns: Array(repeating: GridItem(.fixed(150), spacing: 12), count: 3), spacing: 12) {
                 ForEach(Themes.presets) { p in
@@ -447,7 +447,7 @@ struct SetupView: View {
                 }
             }
             Spacer()
-            Button("Weiter") { model.page = .mode }.buttonStyle(NeonButtonStyle()).padding(.bottom, 28)
+            Button(tr("Weiter")) { model.page = .mode }.buttonStyle(NeonButtonStyle()).padding(.bottom, 28)
         }
         .onAppear { model.themeId = settings.displayThemeId == "custom" ? "neon" : settings.displayThemeId }
     }
@@ -455,18 +455,18 @@ struct SetupView: View {
     // Claude verbinden
     private var claudeStep: some View {
         VStack(spacing: 22) {
-            title("Claude verbinden",
-                  "Die App zeigt deine eigenen Claude-Code-Sitzungen und dein Nutzungslimit. Dafür meldest du dich einmal mit deinem Claude-Konto an.")
+            title(tr("Claude verbinden"),
+                  tr("Die App zeigt deine eigenen Claude-Code-Sitzungen und dein Nutzungslimit. Dafür meldest du dich einmal mit deinem Claude-Konto an."))
                 .padding(.top, 26)
             ClaudeConnectView().glass(18)
-            Text("Die Anmeldung läuft über die offizielle Claude-Code-App von Anthropic. Dein Passwort sieht Claude Display nie.")
+            Text(tr("Die Anmeldung läuft über die offizielle Claude-Code-App von Anthropic. Dein Passwort sieht Claude Display nie."))
                 .font(DS.font(11.5)).foregroundStyle(.secondary).multilineTextAlignment(.center)
             Spacer()
             HStack {
                 if !ClaudeConnect.shared.isConnected {
-                    Button("Später") { model.page = .search; model.startScan() }.buttonStyle(NeonButtonStyle(prominent: false))
+                    Button(tr("Später")) { model.page = .search; model.startScan() }.buttonStyle(NeonButtonStyle(prominent: false))
                 }
-                Button("Weiter") { model.page = .search; model.startScan() }.buttonStyle(NeonButtonStyle())
+                Button(tr("Weiter")) { model.page = .search; model.startScan() }.buttonStyle(NeonButtonStyle())
                     .disabled(!ClaudeConnect.shared.isConnected)
             }
             .padding(.bottom, 28)
@@ -476,26 +476,26 @@ struct SetupView: View {
     // Menüleiste oder Fenster
     private var modeStep: some View {
         VStack(spacing: 22) {
-            title("Wie möchtest du die App nutzen?", "Lässt sich später unter Einstellungen → Allgemein ändern.")
+            title(tr("Wie möchtest du die App nutzen?"), tr("Lässt sich später unter Einstellungen → Allgemein ändern."))
                 .padding(.top, 26)
             HStack(spacing: 14) {
                 ModeCard(mode: "menubar", selected: model.mode == "menubar") { model.mode = "menubar" }
                 ModeCard(mode: "window", selected: model.mode == "window") { model.mode = "window" }
             }
             Spacer()
-            Button("Weiter") { model.page = .done }.buttonStyle(NeonButtonStyle()).padding(.bottom, 28)
+            Button(tr("Weiter")) { model.page = .done }.buttonStyle(NeonButtonStyle()).padding(.bottom, 28)
         }
     }
 
     // 6 – Fertig
     private var done: some View {
         VStack(spacing: 20) {
-            title("Alles bereit!", "Dein Display zeigt ab jetzt deine Claude-Code-Sitzungen.")
+            title(tr("Alles bereit!"), tr("Dein Display zeigt ab jetzt deine Claude-Code-Sitzungen."))
                 .padding(.top, 26)
             DevicePreview(image: Engine.shared.preview, size: 170)
             VStack(spacing: 12) {
-                Toggle("Beim Anmelden automatisch starten", isOn: $model.startAtLogin)
-                Toggle("Live-Nutzungslimit anzeigen", isOn: $settings.liveUsage)
+                Toggle(tr("Beim Anmelden automatisch starten"), isOn: $model.startAtLogin)
+                Toggle(tr("Live-Nutzungslimit anzeigen"), isOn: $settings.liveUsage)
             }
             .toggleStyle(.switch).font(DS.font(13)).frame(width: 340).glass(16)
             Spacer()

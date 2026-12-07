@@ -31,7 +31,7 @@ public sealed class SetupWindow : Window
         Action rebuild = () => Dispatcher.UIThread.Post(() => { if (page == Page.Claude) Build(); });
         ClaudeConnect.Shared.Changed += rebuild;
         Closed += (_, _) => ClaudeConnect.Shared.Changed -= rebuild;
-        Title = "Claude Display – Einrichtung";
+        Title = Lang.Tr("Claude Display – Einrichtung");
         Icon = Look.AppIcon;
         Look.Size(this, 780, 580, track: false);
         CanResize = false;
@@ -103,8 +103,8 @@ public sealed class SetupWindow : Window
         return new StackPanel
         {
             Spacing = 26, VerticalAlignment = VerticalAlignment.Center,
-            Children = { mark, Heading("Willkommen bei Claude Display",
-                "Dein Schreibtisch-Display für Claude Code: laufende Sitzungen, Fortschritt und dein Nutzungslimit – live."), go },
+            Children = { mark, Heading(Lang.Tr("Willkommen bei Claude Display"),
+                Lang.Tr("Dein Schreibtisch-Display für Claude Code: laufende Sitzungen, Fortschritt und dein Nutzungslimit – live.")), go },
         };
     }
 
@@ -124,41 +124,41 @@ public sealed class SetupWindow : Window
     {
         var list = new StackPanel { Spacing = 10 };
         foreach (var d in devices) list.Children.Add(DeviceRow(d));
-        if (scanning) list.Children.Add(Look.Glass(new TextBlock { Text = "Suche läuft …", HorizontalAlignment = HorizontalAlignment.Center, Foreground = Look.B(Look.Secondary) }));
+        if (scanning) list.Children.Add(Look.Glass(new TextBlock { Text = Lang.Tr("Suche läuft …"), HorizontalAlignment = HorizontalAlignment.Center, Foreground = Look.B(Look.Secondary) }));
         else if (devices.Count == 0)
         {
-            var t = Look.Tx("Nichts gefunden. Ist das Display eingeschaltet und im selben WLAN? Bei der Original-Firmware steht die IP-Adresse unten auf dem Display.", 12, color: Look.Secondary);
+            var t = Look.Tx(Lang.Tr("Nichts gefunden. Ist das Display eingeschaltet und im selben WLAN? Bei der Original-Firmware steht die IP-Adresse unten auf dem Display."), 12, color: Look.Secondary);
             t.TextWrapping = TextWrapping.Wrap; t.TextAlignment = TextAlignment.Center;
             list.Children.Add(Look.Glass(t));
         }
-        var ip = new TextBox { Text = manualIp, Width = 220, Watermark = "IP-Adresse selbst eingeben" };
+        var ip = new TextBox { Text = manualIp, Width = 220, Watermark = Lang.Tr("IP-Adresse selbst eingeben") };
         ip.TextChanged += (_, _) => manualIp = ip.Text ?? "";
         async void Check()
         {
             var a = manualIp.Trim();
             if (a.Length == 0) return;
-            manualMessage = $"Prüfe {a} …"; Build();
+            manualMessage = Lang.Tr("Prüfe %@ …", a); Build();
             var d = await Discovery.Probe(a);
             if (d != null) { if (!devices.Contains(d)) devices.Insert(0, d); selected = d; manualMessage = null; }
-            else manualMessage = $"Unter {a} antwortet kein SmallTV-Ultra.";
+            else manualMessage = Lang.Tr("Unter %@ antwortet kein SmallTV-Ultra.", a);
             Build();
         }
         ip.KeyDown += (_, e) => { if (e.Key == Avalonia.Input.Key.Enter) Check(); };
         var manual = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Center,
-            Children = { ip, Look.NeonButton("Prüfen", Check, prominent: false), Look.NeonButton("Erneut suchen", StartScan, prominent: false) } };
+            Children = { ip, Look.NeonButton(Lang.Tr("Prüfen"), Check, prominent: false), Look.NeonButton(Lang.Tr("Erneut suchen"), StartScan, prominent: false) } };
         var middle = new StackPanel { Spacing = 14, Margin = new Thickness(0, 20, 0, 0), Children =
         {
             new ScrollViewer { MaxHeight = 230, Content = list },
             manual,
         } };
         if (manualMessage != null) middle.Children.Add(new TextBlock { Text = manualMessage, HorizontalAlignment = HorizontalAlignment.Center, Foreground = Look.B(Look.Secondary), FontSize = 12 });
-        var next = Look.NeonButton("Weiter", () =>
+        var next = Look.NeonButton(Lang.Tr("Weiter"), () =>
         {
             if (selected == null) return;
             if (selected.Kind == DeviceKind.Ready) { Connect(selected.Ip); Go(Page.Look); } else Go(Page.Flash);
         });
         next.IsEnabled = selected != null;
-        return Layout_(Heading("Display finden", scanning ? "Ich suche in deinem WLAN …" : "Wähle dein Display aus."), middle, Bottom(next));
+        return Layout_(Heading(Lang.Tr("Display finden"), scanning ? Lang.Tr("Ich suche in deinem WLAN …") : Lang.Tr("Wähle dein Display aus.")), middle, Bottom(next));
     }
 
     Control DeviceRow(FoundDevice d)
@@ -167,7 +167,7 @@ public sealed class SetupWindow : Window
         var good = Look.D.Good.Ui; var warn = Look.D.Warn.Ui;
         var col = d.Kind == DeviceKind.Ready ? good : warn;
         var badge = new Border { CornerRadius = new CornerRadius(10), Padding = new Thickness(9, 3), Background = Look.B(col, 0.15), VerticalAlignment = VerticalAlignment.Center,
-            Child = Look.Tx(d.Kind == DeviceKind.Ready ? "Bereit" : "Einrichtung nötig", 11, FontWeight.Bold, col) };
+            Child = Look.Tx(d.Kind == DeviceKind.Ready ? Lang.Tr("Bereit") : Lang.Tr("Einrichtung nötig"), 11, FontWeight.Bold, col) };
         var check = Look.Tx(sel ? "●" : "○", 18, color: sel ? Look.Accent : Look.Secondary);
         check.VerticalAlignment = VerticalAlignment.Center;
         var right = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12, Children = { badge, check } };
@@ -188,22 +188,22 @@ public sealed class SetupWindow : Window
         var warn = Look.D.Warn.Ui;
         var notes = new StackPanel { Spacing = 8 };
         foreach (var n in new[] {
-            "⚠  Wetter- und Fotofunktionen der Original-Firmware sind danach weg.",
-            "🔑  Zurück zur Original-Firmware kann GeekMagic einen Aktivierungscode verlangen.",
-            "⚡  Während des Updates (ca. 20 s) das Display nicht vom Strom trennen." })
+            Lang.Tr("⚠  Wetter- und Fotofunktionen der Original-Firmware sind danach weg."),
+            Lang.Tr("🔑  Zurück zur Original-Firmware kann GeekMagic einen Aktivierungscode verlangen."),
+            Lang.Tr("⚡  Während des Updates (ca. 20 s) das Display nicht vom Strom trennen.") })
         {
             var t = Look.Tx(n, 12.5, color: warn); t.TextWrapping = TextWrapping.Wrap; notes.Children.Add(t);
         }
-        var accept = new CheckBox { Content = "Ich habe das verstanden", IsChecked = riskAccepted, HorizontalAlignment = HorizontalAlignment.Center };
+        var accept = new CheckBox { Content = Lang.Tr("Ich habe das verstanden"), IsChecked = riskAccepted, HorizontalAlignment = HorizontalAlignment.Center };
         accept.IsCheckedChanged += (_, _) => { riskAccepted = accept.IsChecked == true; Build(); };
         var middle = new StackPanel { Spacing = 16, Margin = new Thickness(0, 20, 0, 0), Children = { Look.Glass(notes, 16, warn), accept } };
         if (flashing) middle.Children.Add(new ProgressBar { IsIndeterminate = true });
-        if (flashError != null) middle.Children.Add(Look.Tx("Fehlgeschlagen: " + flashError, 12, color: Look.D.Bad.Ui));
-        var back = Look.NeonButton("Zurück", () => Go(Page.Search), prominent: false);
-        var go = Look.NeonButton("Jetzt aufspielen", DoFlash);
+        if (flashError != null) middle.Children.Add(Look.Tx(Lang.Tr("Fehlgeschlagen: ") + flashError, 12, color: Look.D.Bad.Ui));
+        var back = Look.NeonButton(Lang.Tr("Zurück"), () => Go(Page.Search), prominent: false);
+        var go = Look.NeonButton(Lang.Tr("Jetzt aufspielen"), DoFlash);
         go.IsEnabled = riskAccepted && !flashing; back.IsEnabled = !flashing;
-        return Layout_(Heading("Claude-Firmware aufspielen",
-            "Dein SmallTV-Ultra läuft noch mit der Original-Firmware. Für die Live-Anzeige bekommt es unsere Firmware – per WLAN, ohne Kabel."),
+        return Layout_(Heading(Lang.Tr("Claude-Firmware aufspielen"),
+            Lang.Tr("Dein SmallTV-Ultra läuft noch mit der Original-Firmware. Für die Live-Anzeige bekommt es unsere Firmware – per WLAN, ohne Kabel.")),
             middle, Bottom(back, go));
     }
 
@@ -211,7 +211,7 @@ public sealed class SetupWindow : Window
     {
         if (selected == null) return;
         using var res = Assembly.GetExecutingAssembly().GetManifestResourceStream("firmware.bin.gz");
-        if (res == null) { flashError = "Keine Firmware in der App enthalten."; Build(); return; }
+        if (res == null) { flashError = Lang.Tr("Keine Firmware in der App enthalten."); Build(); return; }
         using var ms = new MemoryStream();
         await res.CopyToAsync(ms);
         flashing = true; flashError = null; Build();
@@ -253,9 +253,9 @@ public sealed class SetupWindow : Window
         var steps = new StackPanel { Spacing = 14 };
         string[] texts =
         [
-            "Öffne auf dem Handy die WLAN-Liste und verbinde dich mit „Claude-Display-Setup“ (ohne Passwort).",
+            Lang.Tr("Öffne auf dem Handy die WLAN-Liste und verbinde dich mit „Claude-Display-Setup“ (ohne Passwort)."),
             "Die Einrichtungsseite öffnet sich von selbst – sonst http://192.168.4.1 im Browser aufrufen.",
-            "Tippe auf „Configure WiFi“, wähle dein WLAN, gib das Passwort ein und speichere.",
+            Lang.Tr("Tippe auf „Configure WiFi“, wähle dein WLAN, gib das Passwort ein und speichere."),
         ];
         for (int i = 0; i < texts.Length; i++)
         {
@@ -267,9 +267,9 @@ public sealed class SetupWindow : Window
             row.Children.Add(num); row.Children.Add(t);
             steps.Children.Add(row);
         }
-        var wait = Look.Tx("Warte auf das Display … es meldet sich hier automatisch.", 13, color: Look.Secondary);
+        var wait = Look.Tx(Lang.Tr("Warte auf das Display … es meldet sich hier automatisch."), 13, color: Look.Secondary);
         wait.HorizontalAlignment = HorizontalAlignment.Center;
-        return Layout_(Heading("Display ins WLAN bringen", "Die neue Firmware ist drauf. Jetzt braucht das Display einmal deine WLAN-Daten."),
+        return Layout_(Heading(Lang.Tr("Display ins WLAN bringen"), Lang.Tr("Die neue Firmware ist drauf. Jetzt braucht das Display einmal deine WLAN-Daten.")),
             new StackPanel { Spacing = 18, Margin = new Thickness(0, 20, 0, 0), Children = { Look.Glass(steps, 18), new ProgressBar { IsIndeterminate = true, Width = 260 }, wait } },
             new Border());
     }
@@ -298,20 +298,20 @@ public sealed class SetupWindow : Window
             };
             grid.Children.Add(b);
         }
-        return Layout_(Heading("Wähle deinen Look", "Für Display und App. Später jederzeit unter Einstellungen → Darstellung änderbar."),
-            new Border { Margin = new Thickness(0, 18, 0, 0), Child = grid }, Bottom(Look.NeonButton("Weiter", () => Go(Page.Mode))));
+        return Layout_(Heading(Lang.Tr("Wähle deinen Look"), Lang.Tr("Für Display und App. Später jederzeit unter Einstellungen → Darstellung änderbar.")),
+            new Border { Margin = new Thickness(0, 18, 0, 0), Child = grid }, Bottom(Look.NeonButton(Lang.Tr("Weiter"), () => Go(Page.Mode))));
     }
 
     // Claude verbinden
     Control ClaudeStep()
     {
-        var note = Look.Tx("Die Anmeldung läuft über die offizielle Claude-Code-App von Anthropic. Dein Passwort sieht Claude Display nie.", 11.5, color: Look.Secondary);
+        var note = Look.Tx(Lang.Tr("Die Anmeldung läuft über die offizielle Claude-Code-App von Anthropic. Dein Passwort sieht Claude Display nie."), 11.5, color: Look.Secondary);
         note.TextWrapping = TextWrapping.Wrap; note.TextAlignment = TextAlignment.Center; note.HorizontalAlignment = HorizontalAlignment.Center;
-        var next = Look.NeonButton("Weiter", () => { Go(Page.Search); StartScan(); });
+        var next = Look.NeonButton(Lang.Tr("Weiter"), () => { Go(Page.Search); StartScan(); });
         next.IsEnabled = ClaudeConnect.Shared.IsConnected;
         var buttons = ClaudeConnect.Shared.IsConnected ? Bottom(next)
-            : Bottom(Look.NeonButton("Später", () => { Go(Page.Search); StartScan(); }, prominent: false), next);
-        return Layout_(Heading("Claude verbinden", "Die App zeigt deine eigenen Claude-Code-Sitzungen und dein Nutzungslimit. Dafür meldest du dich einmal mit deinem Claude-Konto an."),
+            : Bottom(Look.NeonButton(Lang.Tr("Später"), () => { Go(Page.Search); StartScan(); }, prominent: false), next);
+        return Layout_(Heading(Lang.Tr("Claude verbinden"), Lang.Tr("Die App zeigt deine eigenen Claude-Code-Sitzungen und dein Nutzungslimit. Dafür meldest du dich einmal mit deinem Claude-Konto an.")),
             new StackPanel { Spacing = 16, Margin = new Thickness(0, 22, 0, 0), Children = { Look.Glass(SettingsWindow.ClaudeView(), 18), note } },
             buttons);
     }
@@ -324,8 +324,8 @@ public sealed class SetupWindow : Window
         var win = SettingsWindow.ModeCard("window", mode == "window", () => { mode = "window"; Build(); });
         Grid.SetColumn(win, 2);
         grid.Children.Add(tray); grid.Children.Add(win);
-        return Layout_(Heading("Wie möchtest du die App nutzen?", "Lässt sich später unter Einstellungen → Allgemein ändern."),
-            grid, Bottom(Look.NeonButton("Weiter", () => Go(Page.Done))));
+        return Layout_(Heading(Lang.Tr("Wie möchtest du die App nutzen?"), Lang.Tr("Lässt sich später unter Einstellungen → Allgemein ändern.")),
+            grid, Bottom(Look.NeonButton(Lang.Tr("Weiter"), () => Go(Page.Done))));
     }
 
     // 6 – Fertig
@@ -333,13 +333,13 @@ public sealed class SetupWindow : Window
     {
         var preview = new DevicePreview(0.62);
         if (Engine.Shared.State is { } st) preview.Update(st.PreviewBgra);
-        var login = new CheckBox { Content = "Mit Windows automatisch starten", IsChecked = startAtLogin, IsEnabled = Autostart.Supported };
+        var login = new CheckBox { Content = Lang.Tr("Mit Windows automatisch starten"), IsChecked = startAtLogin, IsEnabled = Autostart.Supported };
         login.IsCheckedChanged += (_, _) => startAtLogin = login.IsChecked == true;
-        var live = new CheckBox { Content = "Live-Nutzungslimit anzeigen", IsChecked = AppSettings.Shared.LiveUsage };
+        var live = new CheckBox { Content = Lang.Tr("Live-Nutzungslimit anzeigen"), IsChecked = AppSettings.Shared.LiveUsage };
         live.IsCheckedChanged += (_, _) => { AppSettings.Shared.LiveUsage = live.IsChecked == true; AppSettings.Shared.Save(); };
         var opts = Look.Glass(new StackPanel { Spacing = 10, Children = { login, live } }, 16);
         opts.HorizontalAlignment = HorizontalAlignment.Center;
-        return Layout_(Heading("Alles bereit!", "Dein Display zeigt ab jetzt deine Claude-Code-Sitzungen."),
+        return Layout_(Heading(Lang.Tr("Alles bereit!"), Lang.Tr("Dein Display zeigt ab jetzt deine Claude-Code-Sitzungen.")),
             new StackPanel { Spacing = 18, Margin = new Thickness(0, 18, 0, 0), Children = { preview, opts } },
             Bottom(Look.NeonButton("Los geht's", Finish)));
     }

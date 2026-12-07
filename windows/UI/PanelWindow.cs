@@ -29,7 +29,7 @@ public sealed class PanelWindow : Window
     public PanelWindow(Action openSettings, Action quit, Action openSetup)
     {
         this.openSettings = openSettings; this.quit = quit; this.openSetup = openSetup;
-        Title = "Claude Display";
+        Title = Lang.Tr("Claude Display");
         Icon = Look.AppIcon;
         Look.Size(this, 350);
         SizeToContent = SizeToContent.Height;
@@ -57,7 +57,7 @@ public sealed class PanelWindow : Window
         sessCount = Look.Tx("", 12, FontWeight.Bold);
         sessProgress = new SlimBar(6);
         five = new LimitCard("5 Stunden");
-        week = new LimitCard("Woche");
+        week = new LimitCard(Lang.Tr("Woche"));
         brightness = new Slider { Minimum = 0, Maximum = 100, VerticalAlignment = VerticalAlignment.Center };
         brightnessLabel = Look.Tx("", 11, FontWeight.SemiBold, Look.Secondary);
         brightnessIcon = Look.Tx("☀", 14, color: Look.Secondary);
@@ -65,7 +65,7 @@ public sealed class PanelWindow : Window
 
         // Kopf
         var titles = new StackPanel { Spacing = 1, VerticalAlignment = VerticalAlignment.Center,
-            Children = { Look.Tx("Claude Display", 15, FontWeight.Bold), subtitle } };
+            Children = { Look.Tx(Lang.Tr("Claude Display"), 15, FontWeight.Bold), subtitle } };
         var head = new DockPanel();
         DockPanel.SetDock(mark, Dock.Left);
         DockPanel.SetDock(pill, Dock.Right);
@@ -81,7 +81,7 @@ public sealed class PanelWindow : Window
         sessStep.TextWrapping = TextWrapping.Wrap; sessStep.MaxLines = 2;
         sessFoot.Children.Add(sessCount); sessFoot.Children.Add(sessStep);
         sessionCard = Look.Glass(new StackPanel { Spacing = 9, Children = { sessHead, sessProgress, sessFoot } }, 12, Look.Accent);
-        setupButton = Look.NeonButton("Display einrichten", openSetup);
+        setupButton = Look.NeonButton(Lang.Tr("Display einrichten"), openSetup);
         setupButton.HorizontalAlignment = HorizontalAlignment.Center;
 
         // Limits
@@ -107,12 +107,12 @@ public sealed class PanelWindow : Window
 
         // Fuß
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6,
-            Children = { Look.IconButton("⚙", "Einstellungen", openSettings), Look.IconButton("⏻", "Beenden", quit) } };
+            Children = { Look.IconButton("⚙", Lang.Tr("Einstellungen"), openSettings), Look.IconButton("⏻", Lang.Tr("Beenden"), quit) } };
         var foot = new DockPanel();
         DockPanel.SetDock(buttons, Dock.Right);
         foot.Children.Add(buttons);
         foot.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8,
-            Children = { enabledSwitch, new TextBlock { Text = "Display ansteuern", FontSize = 12, FontWeight = FontWeight.Medium, VerticalAlignment = VerticalAlignment.Center } } });
+            Children = { enabledSwitch, new TextBlock { Text = Lang.Tr("Display ansteuern"), FontSize = 12, FontWeight = FontWeight.Medium, VerticalAlignment = VerticalAlignment.Center } } });
         enabledSwitch.IsCheckedChanged += (_, _) =>
         {
             if (updatingUi) return;
@@ -141,10 +141,10 @@ public sealed class PanelWindow : Window
         updatingUi = true;
         var set = AppSettings.Shared;
         pill.Set(s);
-        subtitle.Text = string.IsNullOrWhiteSpace(set.Host) ? "Noch nicht eingerichtet" : s.Status switch
+        subtitle.Text = string.IsNullOrWhiteSpace(set.Host) ? Lang.Tr("Noch nicht eingerichtet") : s.Status switch
         {
-            EngineStatus.Error => s.Error ?? "Display nicht erreichbar",
-            EngineStatus.Standby => "Ein anderer Rechner zeigt gerade an",
+            EngineStatus.Error => s.Error ?? Lang.Tr("Display nicht erreichbar"),
+            EngineStatus.Standby => Lang.Tr("Ein anderer Rechner zeigt gerade an"),
             _ => s.Device is { } d ? $"{d.Ip} · Firmware {d.Version}" : set.Host,
         };
         mark.Spinning = s.Session != null;
@@ -159,7 +159,7 @@ public sealed class PanelWindow : Window
             sessProgress.IsVisible = sessCount.IsVisible = ses.Plan.Count > 0;
             sessProgress.Set(ses.Plan.Count == 0 ? 0 : (double)ses.Done / ses.Plan.Count, Look.Accent, Look.Accent2);
             sessCount.Text = $"{ses.Done}/{ses.Plan.Count}";
-            sessStep.Text = ses.Plan.Count > 0 ? ses.CurrentStep ?? "Alle Schritte erledigt" : ses.Prompt ?? "";
+            sessStep.Text = ses.Plan.Count > 0 ? ses.CurrentStep ?? Lang.Tr("Alle Schritte erledigt") : ses.Prompt ?? "";
         }
         five.Set(s.Usage?.Five);
         week.Set(s.Usage?.Week);

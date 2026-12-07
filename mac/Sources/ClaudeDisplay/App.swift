@@ -31,6 +31,38 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             RenderTest.scenarios(to: args[i + 1])
             exit(0)
         }
+        if let i = args.firstIndex(of: "--weather-icons"), i + 1 < args.count {
+            // alle Wettersymbole (Tag und Nacht) als Bild
+            let c = Canvas()
+            let kinds: [Weather.Kind] = [.clear, .partly, .cloudy, .fog, .drizzle, .rain, .snow, .showers, .thunder]
+            for (n, k) in kinds.enumerated() {
+                Widgets.weatherIcon(c, CGRect(x: 6 + CGFloat(n % 5) * 46, y: 10 + CGFloat(n / 5) * 110, width: 40, height: 40), k, day: true)
+                Widgets.weatherIcon(c, CGRect(x: 6 + CGFloat(n % 5) * 46, y: 60 + CGFloat(n / 5) * 110, width: 40, height: 40), k, day: false)
+            }
+            try? NSBitmapImageRep(cgImage: c.image).representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: args[i + 1]))
+            exit(0)
+        }
+        if let i = args.firstIndex(of: "--weather-test"), i + 2 < args.count {
+            // Ort suchen, Wetter laden, Ruhe-Bildschirm „Details“ zeichnen (ändert keine Einstellungen)
+            let path = args[i + 1], place = args[i + 2]
+            Task {
+                guard let p = await Weather.search(place).first else { print("Ort nicht gefunden"); exit(1) }
+                guard let n = await Weather.shared.load(lat: p.lat, lon: p.lon) else { print("Wetter nicht geladen"); exit(1) }
+                print("Ort:", p.name, p.detail, "| \(n.temp)° Code \(n.code) →", Weather.text(Weather.kind(n.code)))
+                await MainActor.run {
+                    let use = Usage(five: UsageWindow(pct: 42, reset: Date().addingTimeInterval(5340)),
+                                    week: UsageWindow(pct: 67, reset: Date().addingTimeInterval(130_000)), stale: nil)
+                    let img = Renderer.render(session: nil, usage: use, tick: 0, layout: LayoutPresets.details).image
+                    try? NSBitmapImageRep(cgImage: img).representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))
+                    print("Tagesbilanz:", DailyStats.shared.snapshot)
+                    exit(0)
+                }
+            }
+            return
+        }
+        if let i = args.firstIndex(of: "--parser-test"), i + 1 < args.count {
+            exit(ParserTest.run(dir: args[i + 1]) ? 0 : 1)
+        }
         if args.contains("--sessions-test") {
             for x in ClaudeData().sessions() {
                 print("Sitzung:", x.name, "| wartet:", x.waiting, "| Modell:", x.model.map(Widgets.modelName) ?? "-",
@@ -51,7 +83,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 await Updater.shared.check()
                 let u = Updater.shared
                 print("Repo:", Updater.repo ?? "-", "| App:", Updater.appVersion, "→", u.latest?.appVersion ?? "-",
-                      "| Firmware im Release:", u.latest?.firmwareVersion ?? "-", "| App-Update:", u.appUpdate)
+                      tr("| Firmware im Release:"), u.latest?.firmwareVersion ?? "-", "| App-Update:", u.appUpdate)
                 exit(0)
             }
             return
@@ -76,9 +108,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // käme der Sekundentakt fürs Display nur noch sporadisch. Ruhezustand bleibt erlaubt.
         napGuard = ProcessInfo.processInfo.beginActivity(
             options: .userInitiatedAllowingIdleSystemSleep,
-            reason: "Claude Display aktualisiert das Display jede Sekunde")
+            reason: tr("Claude Display aktualisiert das Display jede Sekunde"))
         Engine.shared.start()
         CloudSessions.shared.start()
+        Weather.shared.start()
         ClaudeConnect.shared.refresh()
         Updater.shared.checkIfDue()
         Timer.scheduledTimer(withTimeInterval: 6 * 3600, repeats: true) { _ in Updater.shared.checkIfDue() }
@@ -111,8 +144,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 }
                 for p in SetupModel.Page.allCases {
                     let m = SetupModel(); m.page = p
-                    m.devices = [FoundDevice(ip: "192.168.1.50", kind: .ready, detail: "Claude Display · Firmware 1.0"),
-                                 FoundDevice(ip: "192.168.1.51", kind: .stock, detail: "SmallTV-Ultra · Original-Firmware Ultra-V9.0.41")]
+                    m.devices = [FoundDevice(ip: "192.168.1.50", kind: .ready, detail: tr("Claude Display · Firmware 1.0")),
+                                 FoundDevice(ip: "192.168.1.51", kind: .stock, detail: tr("SmallTV-Ultra · Original-Firmware Ultra-V9.0.41"))]
                     m.selected = m.devices[1]
                     views.append(("setup-\(p.rawValue)", AnyView(SetupView(model: m).frame(width: 760, height: 560))))
                 }
@@ -182,13 +215,13 @@ enum RenderTest {
     static func scenarios(to path: String) {
         let now = Date()
         let plan = [PlanItem(text: "a", status: "completed"), PlanItem(text: "b", status: "completed"),
-                    PlanItem(text: "Tests schreiben", status: "in_progress"), PlanItem(text: "d", status: "pending")]
-        var base = SessionInfo(name: "Mein Projekt", secs: 312, plan: plan, prompt: nil, busyCount: 2,
+                    PlanItem(text: tr("Tests schreiben"), status: "in_progress"), PlanItem(text: "d", status: "pending")]
+        var base = SessionInfo(name: tr("Mein Projekt"), secs: 312, plan: plan, prompt: nil, busyCount: 2,
                                model: "claude-opus-5-5", contextPct: 63, branch: "feature/display",
                                activity: "Bearbeitet Renderer.swift", index: 1, total: 2)
         let use = Usage(five: UsageWindow(pct: 42, reset: now.addingTimeInterval(5340)),
                         week: UsageWindow(pct: 67, reset: now.addingTimeInterval(130_000)), stale: nil)
-        var waiting = base; waiting.waiting = true; waiting.activity = "Hat eine Frage an dich"; waiting.total = 1
+        var waiting = base; waiting.waiting = true; waiting.activity = tr("Hat eine Frage an dich"); waiting.total = 1
         let hot = Usage(five: UsageWindow(pct: 93, reset: now.addingTimeInterval(2700)), week: use.week, stale: nil)
         base.index = 1
         let views = [Renderer.render(session: base, usage: use, tick: 2, layout: LayoutPresets.standard).image,
@@ -207,10 +240,10 @@ enum RenderTest {
         let now = Date()
         let use = Usage(five: UsageWindow(pct: 32, reset: now.addingTimeInterval(5340)),
                         week: UsageWindow(pct: 62, reset: now.addingTimeInterval(130_000)), stale: nil)
-        let sess = SessionInfo(name: "Mein Projekt", secs: 159,
+        let sess = SessionInfo(name: tr("Mein Projekt"), secs: 159,
                                plan: [PlanItem(text: "a", status: "completed"),
                                       PlanItem(text: "b", status: "completed"),
-                                      PlanItem(text: "Mac-App bauen und schön machen", status: "in_progress"),
+                                      PlanItem(text: tr("Mac-App bauen und schön machen"), status: "in_progress"),
                                       PlanItem(text: "d", status: "pending")],
                                prompt: nil, busyCount: 2)
         let views = [Renderer.render(session: sess, usage: use, tick: 3, theme: theme).image,
@@ -225,5 +258,50 @@ enum RenderTest {
         }
         let rep = NSBitmapImageRep(cgImage: out.makeImage()!)
         try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))
+    }
+}
+
+
+/// `ClaudeDisplay --parser-test tests/fixtures` – prüft die Sitzungserkennung an nachgebauten Protokollen
+enum ParserTest {
+    static func run(dir: String) -> Bool {
+        let base = URL(fileURLWithPath: dir)
+        guard let data = try? Data(contentsOf: base.appendingPathComponent("expected.json")),
+              let expected = try? JSONSerialization.jsonObject(with: data) as? [String: [String: Any]] else {
+            print("expected.json fehlt"); return false
+        }
+        var ok = true
+        for (file, exp) in expected.sorted(by: { $0.key < $1.key }) {
+            let url = base.appendingPathComponent(file)
+            let t: TranscriptState
+            if file.hasSuffix(".json") {
+                t = TranscriptState(cloud: ())
+                let events = (try? JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [[String: Any]]) ?? []
+                events.forEach { t.feed($0) }
+            } else {
+                t = TranscriptState(url: url); t.update()
+            }
+            let done = t.plan.filter { $0.status == "completed" }.count
+            let step = t.plan.first { $0.status == "in_progress" }?.text ?? t.plan.first { $0.status == "pending" }?.text
+            let got: [String: Any?] = ["done": done, "total": t.plan.count, "step": step, "waiting": t.awaitingUser,
+                                       "model": t.model, "context": t.contextPct, "branch": t.branch, "activity": t.activity, "prompt": t.lastPrompt]
+            var errors: [String] = []
+            for (k, v) in exp {
+                let g = got[k] ?? nil
+                let same: Bool
+                switch v {
+                case is NSNull: same = g == nil
+                case let n as NSNumber where CFGetTypeID(n) == CFBooleanGetTypeID(): same = (g as? Bool) == n.boolValue
+                case let n as NSNumber: same = (g as? Int) == n.intValue
+                case let s as String: same = (g as? String) == s
+                default: same = false
+                }
+                if !same { errors.append("\(k): erwartet \(v), bekommen \(g.map { "\($0)" } ?? "nil")") }
+            }
+            print(errors.isEmpty ? "PASS \(file)" : "FAIL \(file): " + errors.joined(separator: "; "))
+            ok = ok && errors.isEmpty
+        }
+        print(ok ? "Alle Tests bestanden" : "Tests fehlgeschlagen")
+        return ok
     }
 }

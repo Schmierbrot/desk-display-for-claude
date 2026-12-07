@@ -47,14 +47,14 @@ public sealed class App : Application
             var tray = new TrayIcon
             {
                 Icon = new WindowIcon(AssetLoader.Open(new Uri("avares://ClaudeDisplay/Assets/tray.ico"))),
-                ToolTipText = "Claude Display",
+                ToolTipText = Lang.Tr("Claude Display"),
                 Menu = new NativeMenu(),
             };
-            var show = new NativeMenuItem("Anzeigen");
+            var show = new NativeMenuItem(Lang.Tr("Anzeigen"));
             show.Click += (_, _) => { if (AppSettings.Shared.WindowMode) { main.Show(); main.Activate(); } else panel.ShowNearTray(); };
-            var open = new NativeMenuItem("Einstellungen …");
+            var open = new NativeMenuItem(Lang.Tr("Einstellungen …"));
             open.Click += (_, _) => OpenSettings();
-            var quit = new NativeMenuItem("Beenden");
+            var quit = new NativeMenuItem(Lang.Tr("Beenden"));
             quit.Click += (_, _) => Quit();
             tray.Menu.Items.Add(show);
             tray.Menu.Items.Add(open);
@@ -68,6 +68,8 @@ public sealed class App : Application
 
             Engine.Shared.Start();
             CloudSessions.Shared.Start();
+            Weather.Shared.Start();
+            Notifier.Shared.Notify += (title, body) => ClaudeDisplay.UI.Toast.Show(title, body);
             ClaudeConnect.Shared.Refresh();
             Updater.Shared.CheckIfDue();
             var updateTimer = new Avalonia.Threading.DispatcherTimer { Interval = TimeSpan.FromHours(6) };
@@ -87,6 +89,11 @@ public sealed class App : Application
                 {
                     Snapshot(panel, prefix + "-panel.png");
                     if (settings != null) Snapshot(settings, prefix + "-settings.png");
+                    // alle Einstellungsseiten einzeln
+                    var pages = Enumerable.Range(1, 4).Select(p => new ClaudeDisplay.UI.SettingsWindow(OpenSetup, Quit, ApplyMode, p)).ToList();
+                    foreach (var w in pages) w.Show();
+                    ClaudeDisplay.UI.Toast.Show("Claude wartet auf dich", "Testprojekt – Wartet auf dich");
+                    Avalonia.Threading.DispatcherTimer.RunOnce(() => { for (int p = 0; p < pages.Count; p++) { Snapshot(pages[p], prefix + $"-settings{p + 1}.png"); pages[p].Close(); } }, TimeSpan.FromSeconds(1));
                     if (setup != null) Snapshot(setup, prefix + "-setup.png");
                     var le = new ClaudeDisplay.UI.LayoutEditorWindow("step"); le.Show();
                     var li = new ClaudeDisplay.UI.LayoutEditorWindow("bigclock", idleView: true); li.Show();

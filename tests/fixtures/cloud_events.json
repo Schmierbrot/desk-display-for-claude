@@ -1,0 +1,93 @@
+[
+ {
+  "type": "user",
+  "message": {
+   "role": "user",
+   "content": "Baue die Cloud-Funktion"
+  },
+  "parent_tool_use_id": null
+ },
+ {
+  "type": "assistant",
+  "message": {
+   "model": "claude-opus-5-5",
+   "content": [
+    {
+     "type": "tool_use",
+     "id": "e1",
+     "name": "TaskCreate",
+     "input": {
+      "subject": "Planen",
+      "description": "p"
+     }
+    }
+   ],
+   "usage": {
+    "input_tokens": 20000
+   }
+  },
+  "parent_tool_use_id": null
+ },
+ {
+  "type": "user",
+  "message": {
+   "role": "user",
+   "content": [
+    {
+     "type": "tool_result",
+     "tool_use_id": "e1",
+     "content": "Task #1 created successfully: Planen"
+    }
+   ]
+  },
+  "tool_use_result": {
+   "task": {
+    "id": "1",
+    "subject": "Planen"
+   }
+  },
+  "parent_tool_use_id": null
+ },
+ {
+  "type": "assistant",
+  "message": {
+   "content": [
+    {
+     "type": "tool_use",
+     "id": "e2",
+     "name": "TaskCreate",
+     "input": {
+      "subject": "Subagent-Aufgabe",
+      "description": "s"
+     }
+    }
+   ]
+  },
+  "parent_tool_use_id": "toolu_parent"
+ },
+ {
+  "type": "assistant",
+  "message": {
+   "content": [
+    {
+     "type": "tool_use",
+     "id": "e3",
+     "name": "TaskUpdate",
+     "input": {
+      "taskId": "1",
+      "status": "in_progress"
+     }
+    },
+    {
+     "type": "tool_use",
+     "id": "e4",
+     "name": "Grep",
+     "input": {
+      "pattern": "x"
+     }
+    }
+   ]
+  },
+  "parent_tool_use_id": null
+ }
+]

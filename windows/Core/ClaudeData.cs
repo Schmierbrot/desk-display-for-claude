@@ -21,6 +21,8 @@ public sealed record SessionInfo(string Name, int Secs, IReadOnlyList<PlanItem> 
     /// <summary>Position beim Durchwechseln mehrerer Sitzungen (1 von Total).</summary>
     public int Index { get; init; } = 1;
     public int Total { get; init; } = 1;
+    /// <summary>Kennung der Sitzung (für Tagesbilanz und Mitteilungen).</summary>
+    public string Id { get; init; } = "";
 
     public int Done => Plan.Count(p => p.Status == "completed");
     public string? CurrentStep =>
@@ -252,6 +254,16 @@ sealed class TranscriptState
 /// <summary>Liest Claude-Code-Sitzungen und Nutzungslimit.</summary>
 public sealed class ClaudeData
 {
+    /// <summary>Tätigkeit in der eingestellten Sprache („Bearbeitet X“ → „Editing X“).</summary>
+    public static string LocalizedActivity(string a)
+    {
+        if (!Lang.English) return a;
+        if (Translations.En.ContainsKey(a)) return Lang.Tr(a);
+        foreach (var p in new[] { "Bearbeitet ", "Liest ", "Führt aus: ", "Agent: ", "Nutzt " })
+            if (a.StartsWith(p)) return Lang.Tr(p + "%@", a[p.Length..]);
+        return a;
+    }
+
     static readonly string Home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
     static readonly string SessionsDir = Path.Combine(Home, ".claude", "sessions");
     static readonly string ProjectsDir = Path.Combine(Home, ".claude", "projects");
@@ -311,7 +323,7 @@ public sealed class ClaudeData
             if (waiting) act = act != null && (act.StartsWith("Hat eine Frage") || act.StartsWith("Wartet")) ? act : "Wartet auf dich";
             list.Add(new SessionInfo(name, secs, tr?.Plan.ToList() ?? [], tr?.LastPrompt, 0)
             {
-                Waiting = waiting, Model = tr?.Model, ContextPct = tr?.ContextPct, Branch = tr?.Branch, Activity = act,
+                Waiting = waiting, Model = tr?.Model, ContextPct = tr?.ContextPct, Branch = tr?.Branch, Activity = act, Id = id,
             });
         }
         // Cloud-Sitzungen (Claude Code im Browser/in der Cloud) – lokale Arbeit hat Vorrang

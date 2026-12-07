@@ -1,0 +1,375 @@
+ Uhr
+%@. Prüfe, ob das Display Strom hat und im WLAN ist.
+5 STD
+5-Stunden-Limit bei %d %% – Reset in %@
+ARBEITET
+Aa
+Abbrechen
+Abmelden
+Achtung (60–85 %)
+Aktualisieren
+Aktueller Schritt
+Akzent
+Akzent 2
+Akzent 2 (Verlauf)
+Alle Schritte erledigt
+Alles bereit!
+Alles ruhig
+Allgemein
+Anderer Rechner
+Anmeldung läuft
+Anzeigen
+App
+App – Farben
+App-Fenster
+Arbeiten mehrere gleichzeitig, wechselt das Display alle 8 Sekunden. Wartet eine auf dich, hat sie Vorrang.
+Arbeitet
+Auch Claude Code im Browser oder in der Cloud – über deinen Claude-Code-Login. Sitzungen auf diesem Rechner haben Vorrang.
+Auf %@ aktualisieren
+Auf GitHub ansehen
+Auf dem Display
+Aufspielen
+Aus Vorlage übernehmen
+Ausblenden
+Ausrichtung
+Automatisch aktualisieren
+Automatisch prüfen
+Balken-Hintergrund
+Beenden
+Beim Anmelden automatisch starten
+Beim Anmelden starten
+Bereit
+Bestätigen
+Bewölkt
+Bis
+Bitte erneut versuchen.
+Breite
+Claude
+Claude Code
+Claude Code fehlt
+Claude Code installieren
+Claude Code wird installiert …
+Claude Display
+Claude Display aktualisiert das Display jede Sekunde
+Claude Display · Firmware %@
+Claude Display · Firmware 1.0
+Claude Display – Display-Layout
+Claude Display – Einrichtung
+Claude Display – Einstellungen
+Claude ist nicht verbunden – ohne Login gibt es kein Nutzungslimit.
+Claude nicht verbunden
+Claude verbinden
+Claude wartet auf dich
+Claude-Firmware aufspielen
+Cloud-Sitzungen anzeigen
+Code aus dem Browser einfügen
+Consolas, Menlo, monospace
+Darstellung
+Darstellung der App
+Das Display zeigt die Claude-Sitzungen dieses Macs.
+Das Display zeigt die Claude-Sitzungen dieses Rechners.
+Das Update läuft über WLAN und dauert etwa 20 Sekunden. Das Display startet danach neu.
+Datei wählen …
+Datum
+Dein Display zeigt ab jetzt deine Claude-Code-Sitzungen.
+Dein Schreibtisch-Display für Claude Code: laufende Sitzungen, Fortschritt und dein Nutzungslimit – live.
+Dein SmallTV-Ultra läuft noch mit der Original-Firmware. Für die Live-Anzeige bekommt es unsere Firmware – per WLAN, ohne Kabel.
+Denkt nach …
+Der Ring passt sich der kürzeren Seite an.
+Der Verlauf füllt sich, sobald die App ein paar Mal das Limit gelesen hat.
+Details
+Deutsch
+Die Anmeldung läuft über die offizielle Claude-Code-App von Anthropic. Dein Passwort sieht Claude Display nie.
+Die App ist aktuell
+Die App liest Sitzungen und Limit über die offizielle Claude-Code-App. Sie wird mit einem Klick installiert.
+Die App zeigt deine eigenen Claude-Code-Sitzungen und dein Nutzungslimit. Dafür meldest du dich einmal mit deinem Claude-Konto an.
+Die Höhe bestimmt die Größe von Zahl, Text und Balken.
+Die Höhe bestimmt die Schriftgröße, die Breite den Zeilenumbruch.
+Die Höhe bestimmt die Schriftgröße. Wird der Text zu breit, schrumpft er.
+Die Vorschau zeigt Beispieldaten – aufs Display geht es, sobald es verbunden ist.
+Die neue Firmware ist drauf. Jetzt braucht das Display einmal deine WLAN-Daten.
+Display
+Display ansteuern
+Display einrichten
+Display finden
+Display ins WLAN bringen
+Display meldet sich nicht zurück. Bitte Stromversorgung prüfen.
+Display nicht erreichbar
+Display startet neu …
+Display – Layout
+Display – Vorlage
+Display-Firmware
+Display-Firmware %@ ist verfügbar.
+Display-Layout
+Download fehlgeschlagen
+Eigene
+Eigener Text
+Eigenes
+Eigenes Display-Design
+Ein anderer Rechner mit aktiver Claude-Sitzung hat gerade Vorrang. Danach übernimmt dieser Mac wieder.
+Ein anderer Rechner mit aktiver Claude-Sitzung hat gerade Vorrang. Danach übernimmt dieser Rechner wieder.
+Ein anderer Rechner zeigt gerade an
+Einblenden
+Einmal pro 5-Stunden-Fenster.
+Einmal täglich auf GitHub
+Einrichten
+Einrichtung nötig
+Einrichtungs-Assistent starten
+Einstellungen
+Einstellungen …
+Elemente
+Elemente frei verschieben, skalieren, ausblenden und eigene Texte hinzufügen.
+English
+Entfernen
+Erneut suchen
+Etwa jede Minute über deinen Claude-Code-Login.
+Farbe
+Fehler
+Fehlgeschlagen: 
+Fehlgeschlagen: %@
+Fertig – Firmware %@ läuft.
+Firmware
+Firmware %@
+Firmware %@ aufspielen
+Firmware %@ verfügbar
+Firmware wird aktualisiert …
+Firmware wird übertragen – Display bitte nicht vom Strom trennen …
+Firmware wird übertragen …
+Firmware-Datei (.bin oder .bin.gz) für das Claude Display wählen
+Firmware-Datei (.bin oder .bin.gz) wählen
+Firmware-Update
+Fokus
+Fortschrittsring
+Für Display und App. Später jederzeit unter Einstellungen → Darstellung änderbar.
+Gedämpft
+Gerade läuft keine Claude-Sitzung
+Gerät
+Gewitter
+Gilt auch, wenn kein Rechner läuft – das Display merkt sich den Plan.
+Gilt für alle Fenster der App. Die Schrift auf dem Display stellst du im Layout-Editor ein.
+Gilt für die App und das Display.
+Git-Branch
+GitHub gerade nicht erreichbar
+Grenze
+Groß
+Großes Dashboard in der Taskleiste – wie eine normale App.
+Großes Dashboard mit Dock-Symbol – wie eine normale App.
+Grün
+Gut (unter 60 %)
+Guten Abend
+Guten Morgen
+Hallo
+Hat eine Frage an dich
+Hauptdisplay
+Helligkeit
+Heute: %d Sitzungen · %d Schritte · %@
+Hintergrund
+Hinzufügen
+Höhe
+IP-Adresse
+IP-Adresse selbst eingeben
+Ich habe das verstanden
+Ich suche in deinem WLAN …
+Infobereich
+Installation fehlgeschlagen
+Installer geöffnet
+Installieren
+Installiert
+Jetzt aufspielen
+KONTEXT
+Karten
+Kein Display erreichbar.
+Kein Logo
+Kein Update-Kanal in dieser Version
+Keine Firmware im Release
+Keine Firmware in der App enthalten.
+Keine Verbindung zum Display.
+Klar
+Klein
+Kontext-Füllstand
+Konto
+Kritisch (über 85 %)
+Lade Firmware hoch …
+Lade Firmware …
+Lade Update …
+Laufzeit
+Layout-Editor öffnen
+Licht aus ohne Rechner
+Limit
+Limit 5 Stunden
+Limit Woche
+Limits groß
+Linie
+Live-Nutzungslimit
+Live-Nutzungslimit anzeigen
+Logo
+Logo und Titel
+Lässt sich später unter Einstellungen → Allgemein ändern.
+Läuft seit
+Läuft so lange kein Rechner, geht das Display aus (ab Firmware 1.2).
+MAC-Adresse
+Mac-App bauen und schön machen
+Mehrere Sitzungen abwechselnd zeigen
+Mein Projekt
+Melde dich im Browser an. Fragt das Konsolenfenster nach einem Code, füge ihn dort ein.
+Melde dich im Browser bei Claude an …
+Melde dich mit deinem eigenen Claude-Konto an (Pro oder Max).
+Menüleiste
+Minimize
+Mit Claude anmelden
+Mit Windows automatisch starten
+Mit Windows starten
+Mitgelieferte Firmware %@ aufspielen
+Mitteilungen
+Modell
+Nach Updates suchen
+Nach hinten
+Nach vorne
+Nachts
+Nachts dimmen
+Nachtzeit
+Nebel
+Neue Firmware ohne Klick aufspielen – nur wenn gerade keine Sitzung läuft.
+Neueste
+Neueste: %@
+Nicht angemeldet
+Nichts gefunden. Ist das Display eingeschaltet und im selben WLAN? Bei der Original-Firmware steht die IP-Adresse unten auf dem Display.
+Nie
+Nieselregen
+Noch kein Display eingerichtet
+Noch kein Display eingerichtet.
+Noch nicht eingerichtet
+Normal
+Nur diese Ansicht zurücksetzen
+Nutzungslimit
+Nutzungslimit fast erreicht
+Offizieller Installer von claude.ai
+Offizieller Installer von claude.ai – im geöffneten Fenster
+Offline
+Ort, z. B. Berlin
+Pausiert
+Pausiert – das Display zeigt seine eigene Uhr.
+Projekt auf GitHub
+Prozent
+Prüfe %@ …
+Prüfe Claude …
+Prüfen
+Punkt
+Rahmen
+Rechner-Kennung
+Regen
+Reset 
+Ring
+Rückfrage, Freigabe oder Ende einer Runde mit einer Frage an dich.
+Rückgängig (Strg+Z)
+Schauer
+Schnee
+Schriftgröße
+Schwach
+Sehr groß
+Seite erneut öffnen
+Sitzung
+Sitzungen
+Sitzungen und Nutzungslimit kommen aus deinem Claude-Code-Login.
+Sitzungsname
+SmallTV-Ultra · Original-Firmware Ultra-V9.0.41
+Sobald Claude Code arbeitet, siehst du hier Fortschritt und Schritte.
+Sprache
+Später
+Stand 
+Standard
+Start
+Stern
+Suche läuft …
+Suche …
+Suchen
+Tagesbilanz
+Tagsüber
+Teils bewölkt
+Testprojekt – Wartet auf dich
+Tests schreiben
+Text
+Text gedämpft
+Text neben dem Logo
+Text schwach
+Tipp: Dunkle Grautöne zeigt das Display heller als hier – Rahmen und Balken-Hintergrund lieber dunkel wählen.
+Tippe auf „Configure WiFi“, wähle dein WLAN, gib das Passwort ein und speichere.
+Titel
+Titel oben
+Tut gerade
+Uhrzeit groß
+Uhrzeit klein
+Unauffällig im Infobereich, ein Klick öffnet das Panel.
+Unauffällig oben in der Menüleiste, ein Klick öffnet das Panel.
+Unter %@ antwortet kein SmallTV-Ultra.
+Update %@ verfügbar
+Updates
+Verbinde mit %@ …
+Verbinde …
+Verbinden
+Verbindet sich das Display schon von selbst, geht es gleich weiter.
+Verbindung
+Verbunden
+Verbunden · %@
+Verlauf
+Version
+Version %@
+Version %@ ist verfügbar
+Version %@ ist verfügbar.
+Von
+Vorlage
+Vorlage laden …
+Vorlage wählen
+WARTET AUF DICH
+WLAN-Signal
+WOCHE
+Waagerecht oder senkrecht – je nachdem, ob Breite oder Höhe größer ist.
+Waagerecht zentrieren
+Warte auf das Display … es meldet sich hier automatisch.
+Wartet auf dich
+Weiter
+Weiteres Display
+Wenn Claude auf dich wartet
+Wenn das Limit 90 % erreicht
+Wetter
+Wetter wird geladen …
+Wetter- und Fotofunktionen der Original-Firmware sind danach weg.
+Wetter: Ort in den Einstellungen wählen
+Wie das System
+Wie möchtest du die App nutzen?
+Wiederholen (Strg+Y)
+Willkommen bei Claude Display
+Wird geladen …
+Woche
+Wähle dein Display aus.
+Wähle deinen Look
+Während des Updates (ca. 20 s) das Display nicht vom Strom trennen.
+Zeigt das Wetter auf dem Ruhe-Bildschirm. Daten von Open-Meteo – geschickt werden nur die Koordinaten deines Orts.
+Zeigt gerade
+Zeit
+Ziehen zum Verschieben · Griffe zum Skalieren · Pfeiltasten für Feinarbeit
+Zurück
+Zurück zur Original-Firmware kann GeekMagic einen Aktivierungscode verlangen.
+bereit
+bis
+diesen Mac
+diesen Rechner
+eigene Uhr
+einen anderen Rechner
+gut
+mäßig
+nicht verfügbar
+schwach
+sehr gut
+unbekannt
+von %d
+z. B. 192.168.1.50
+| Firmware im Release:
+Änderungen erscheinen sofort auf deinem Display.
+Änderungen erscheinen sofort auf deinem Display. Alt beim Ziehen = ohne Einrasten.
+Öffne auf dem Handy die WLAN-Liste und verbinde dich mit „Claude-Display-Setup“ (ohne Passwort).
+Über
+⚠  Wetter- und Fotofunktionen der Original-Firmware sind danach weg.
+⚡  Während des Updates (ca. 20 s) das Display nicht vom Strom trennen.
+✓ ausgewählt
+🔑  Zurück zur Original-Firmware kann GeekMagic einen Aktivierungscode verlangen.

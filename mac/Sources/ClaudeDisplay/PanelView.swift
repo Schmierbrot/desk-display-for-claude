@@ -39,7 +39,7 @@ struct PanelView: View {
             sessionCard
             HStack(spacing: 10) {
                 LimitCard(title: "5 Stunden", window: engine.usage?.five)
-                LimitCard(title: "Woche", window: engine.usage?.week)
+                LimitCard(title: tr("Woche"), window: engine.usage?.week)
             }
             brightness
             footer
@@ -56,7 +56,7 @@ struct PanelView: View {
         HStack(spacing: 11) {
             AppMark(size: 26, spinning: engine.session != nil)
             VStack(alignment: .leading, spacing: 1) {
-                Text("Claude Display").font(DS.font(15, .bold))
+                Text(tr("Claude Display")).font(DS.font(15, .bold))
                 Text(subtitle).font(DS.font(11)).foregroundStyle(.secondary).lineLimit(1)
             }
             Spacer()
@@ -67,11 +67,11 @@ struct PanelView: View {
     @ViewBuilder private var notices: some View {
         let claude = ClaudeConnect.shared, updater = Updater.shared
         if !claude.isConnected && claude.state != .checking {
-            notice("person.crop.circle.badge.exclamationmark", "Claude nicht verbunden", "Verbinden") { SettingsWindow.show() }
+            notice("person.crop.circle.badge.exclamationmark", tr("Claude nicht verbunden"), tr("Verbinden")) { SettingsWindow.show() }
         } else if updater.appUpdate, let v = updater.latest?.appVersion {
-            notice("arrow.down.circle.fill", "Update \(v) verfügbar", "Installieren") { Task { await Updater.shared.installApp() } }
+            notice("arrow.down.circle.fill", tr("Update %@ verfügbar", "\(v)"), tr("Installieren")) { Task { await Updater.shared.installApp() } }
         } else if updater.firmwareUpdate(device: engine.device?.version), let v = updater.latest?.firmwareVersion {
-            notice("cpu", "Firmware \(v) verfügbar", "Aufspielen") { Task { await Updater.shared.installFirmware() } }
+            notice("cpu", tr("Firmware %@ verfügbar", "\(v)"), tr("Aufspielen")) { Task { await Updater.shared.installFirmware() } }
         }
     }
 
@@ -86,9 +86,9 @@ struct PanelView: View {
     }
 
     private var subtitle: String {
-        if settings.host.isEmpty { return "Noch nicht eingerichtet" }
+        if settings.host.isEmpty { return tr("Noch nicht eingerichtet") }
         if case .error(let msg) = engine.status { return msg }
-        if engine.status == .standby { return "Ein anderer Rechner zeigt gerade an" }
+        if engine.status == .standby { return tr("Ein anderer Rechner zeigt gerade an") }
         if let d = engine.device { return "\(d.ip) · Firmware \(d.version)" }
         return settings.host
     }
@@ -106,7 +106,7 @@ struct PanelView: View {
                 if !s.plan.isEmpty {
                     GradientBar(value: Double(s.done) / Double(s.plan.count), colors: [t.accent.color, t.accent2.color])
                     HStack(alignment: .top) {
-                        Text(s.currentStep ?? "Alle Schritte erledigt").font(DS.font(12)).foregroundStyle(.secondary).lineLimit(2)
+                        Text(s.currentStep ?? tr("Alle Schritte erledigt")).font(DS.font(12)).foregroundStyle(.secondary).lineLimit(2)
                         Spacer()
                         Text("\(s.done)/\(s.plan.count)").font(DS.font(12, .bold)).monospacedDigit()
                     }
@@ -116,7 +116,7 @@ struct PanelView: View {
             }
             .glass(12, highlight: t.accent.color)
         } else if settings.host.isEmpty {
-            Button("Display einrichten") { SetupWindow.show() }
+            Button(tr("Display einrichten")) { SetupWindow.show() }
                 .buttonStyle(NeonButtonStyle())
         }
     }
@@ -137,7 +137,7 @@ struct PanelView: View {
 
     private var footer: some View {
         HStack(spacing: 8) {
-            Toggle(isOn: $settings.enabled) { Text("Display ansteuern").font(DS.font(12, .medium)) }
+            Toggle(isOn: $settings.enabled) { Text(tr("Display ansteuern")).font(DS.font(12, .medium)) }
                 .toggleStyle(.switch).controlSize(.small)
                 .onChange(of: settings.enabled) { Engine.shared.settingsChanged() }
             Spacer()

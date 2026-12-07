@@ -60,6 +60,15 @@ public sealed class Canvas : IDisposable
 
     public void Circle(float cx, float cy, float r, SKColor col) { using var p = Fill(col); c.DrawCircle(cx, cy, r, p); }
     public void Line(float x0, float y0, float x1, float y1, SKColor col, float w) { using var p = Stroke(col, w); c.DrawLine(x0, y0, x1, y1, p); }
+    public void Polygon((float x, float y)[] pts, SKColor col)
+    {
+        using var path = new SKPath();
+        path.MoveTo(pts[0].x, pts[0].y);
+        foreach (var (x, y) in pts.Skip(1)) path.LineTo(x, y);
+        path.Close();
+        using var p = Fill(col);
+        c.DrawPath(path, p);
+    }
 
     public void RRect(float x0, float y0, float x1, float y1, float r, SKColor? fill = null, SKColor? stroke = null, float width = 1)
     {
@@ -248,5 +257,9 @@ public static class Renderer
 
     public static string FmtTimer(int s) => s >= 3600 ? $"{s / 3600}:{s / 60 % 60:00} h" : $"{s / 60}:{s % 60:00}";
 
-    public static string DateText(DateTime now) => $"{Wochentage[(int)now.DayOfWeek]}, {now.Day}. {Monate[now.Month - 1]}";
+    static readonly string[] Weekdays = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+    static readonly string[] Months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+    public static string DateText(DateTime now) => Lang.English
+        ? $"{Weekdays[(int)now.DayOfWeek]}, {Months[now.Month - 1]} {now.Day}"
+        : $"{Wochentage[(int)now.DayOfWeek]}, {now.Day}. {Monate[now.Month - 1]}";
 }

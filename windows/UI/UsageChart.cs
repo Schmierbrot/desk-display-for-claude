@@ -13,7 +13,7 @@ public sealed class UsageChartCard : StackPanel
     int days = 1;
     readonly UsageChart chart = new();
     readonly Button dayBtn, weekBtn;
-    readonly TextBlock empty = Look.Tx("Der Verlauf füllt sich, sobald die App ein paar Mal das Limit gelesen hat.", 12, color: Look.Secondary);
+    readonly TextBlock empty = Look.Tx(Lang.Tr("Der Verlauf füllt sich, sobald die App ein paar Mal das Limit gelesen hat."), 12, color: Look.Secondary);
 
     public UsageChartCard()
     {
@@ -22,9 +22,9 @@ public sealed class UsageChartCard : StackPanel
         var head = new DockPanel();
         var tabs = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, Children = { dayBtn, weekBtn } };
         DockPanel.SetDock(tabs, Dock.Right);
-        head.Children.Add(tabs); head.Children.Add(Look.Label("Verlauf"));
+        head.Children.Add(tabs); head.Children.Add(Look.Label(Lang.Tr("Verlauf")));
         empty.TextWrapping = TextWrapping.Wrap;
-        var legend = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 14, Children = { Legend(Look.Accent, "5 Stunden"), Legend(Look.D.Warn.Ui, "Woche") } };
+        var legend = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 14, Children = { Legend(Look.Accent, "5 Stunden"), Legend(Look.D.Warn.Ui, Lang.Tr("Woche")) } };
         Children.Add(head);
         Children.Add(Look.Glass(new StackPanel { Spacing = 8, Children = { chart, empty, legend } }, 16));
         UsageHistory.Shared.Changed += () => Dispatcher.UIThread.Post(Refresh);
@@ -82,7 +82,7 @@ public sealed class UsageChart : Control
         for (int i = 1; i <= steps; i++)
         {
             var t = from.AddSeconds((to - from).TotalSeconds * i / (steps + 1)).ToLocalTime();
-            var ft = new FormattedText(Days == 1 ? t.ToString("HH") + " Uhr" : t.ToString("ddd"), System.Globalization.CultureInfo.CurrentCulture,
+            var ft = new FormattedText(Days == 1 ? t.ToString("HH") + Lang.Tr(" Uhr") : t.ToString("ddd"), System.Globalization.CultureInfo.CurrentCulture,
                 FlowDirection.LeftToRight, labels, 10, Look.B(Look.Secondary));
             double x = X(t.ToUniversalTime());
             ctx.DrawText(ft, new Point(x - ft.Width / 2, bottom + 3));

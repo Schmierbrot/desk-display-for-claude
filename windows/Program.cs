@@ -12,6 +12,8 @@ static class Program
         // ClaudeDisplay --render-test datei.png  -> Beispielansichten zeichnen (zum Prüfen ohne Display)
         int i = Array.IndexOf(args, "--render-test");
         if (i >= 0 && i + 1 < args.Length) { RenderTest(args[i + 1]); return; }
+        int pi = Array.IndexOf(args, "--parser-test");
+        if (pi >= 0 && pi + 1 < args.Length) { Environment.Exit(ParserTest(args[pi + 1]) ? 0 : 1); return; }
         int si = Array.IndexOf(args, "--render-scenarios");
         if (si >= 0 && si + 1 < args.Length) { RenderScenarios(args[si + 1]); return; }
         if (args.Contains("--sessions-test"))
@@ -41,6 +43,49 @@ static class Program
 
     public static AppBuilder BuildAvaloniaApp() =>
         AppBuilder.Configure<App>().UsePlatformDetect().LogToTrace();
+
+    /// <summary>ClaudeDisplay --parser-test tests/fixtures – prüft die Sitzungserkennung an nachgebauten Protokollen.</summary>
+    static bool ParserTest(string dir)
+    {
+        var expected = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(dir, "expected.json"))).RootElement;
+        bool ok = true;
+        foreach (var f in expected.EnumerateObject().OrderBy(p => p.Name, StringComparer.Ordinal))
+        {
+            var path = Path.Combine(dir, f.Name);
+            TranscriptState t;
+            if (f.Name.EndsWith(".json"))
+            {
+                t = new TranscriptState();
+                foreach (var e in System.Text.Json.JsonDocument.Parse(File.ReadAllText(path)).RootElement.EnumerateArray()) t.Feed(e);
+            }
+            else { t = new TranscriptState(path); t.Update(); }
+            var got = new Dictionary<string, object?>
+            {
+                ["done"] = t.Plan.Count(p => p.Status == "completed"), ["total"] = t.Plan.Count,
+                ["step"] = t.Plan.FirstOrDefault(p => p.Status == "in_progress")?.Text ?? t.Plan.FirstOrDefault(p => p.Status == "pending")?.Text,
+                ["waiting"] = t.AwaitingUser, ["model"] = t.Model, ["context"] = t.ContextPct, ["branch"] = t.Branch,
+                ["activity"] = t.Activity, ["prompt"] = t.LastPrompt,
+            };
+            var errors = new List<string>();
+            foreach (var p in f.Value.EnumerateObject())
+            {
+                var g = got.GetValueOrDefault(p.Name);
+                bool same = p.Value.ValueKind switch
+                {
+                    System.Text.Json.JsonValueKind.Null => g == null,
+                    System.Text.Json.JsonValueKind.True or System.Text.Json.JsonValueKind.False => g is bool b && b == p.Value.GetBoolean(),
+                    System.Text.Json.JsonValueKind.Number => g is int n && n == p.Value.GetInt32(),
+                    System.Text.Json.JsonValueKind.String => g is string str && str == p.Value.GetString(),
+                    _ => false,
+                };
+                if (!same) errors.Add($"{p.Name}: erwartet {p.Value}, bekommen {g ?? "null"}");
+            }
+            Console.WriteLine(errors.Count == 0 ? $"PASS {f.Name}" : $"FAIL {f.Name}: " + string.Join("; ", errors));
+            ok &= errors.Count == 0;
+        }
+        Console.WriteLine(ok ? "Alle Tests bestanden" : "Tests fehlgeschlagen");
+        return ok;
+    }
 
     /// <summary>Testbilder: normal · wartet · Limit fast voll · Vorlage „Details“.</summary>
     static void RenderScenarios(string path)

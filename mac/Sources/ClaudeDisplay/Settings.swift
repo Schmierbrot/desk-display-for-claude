@@ -8,6 +8,25 @@ final class AppSettings {
     @ObservationIgnored private let d = UserDefaults.standard
 
     var host: String { didSet { d.set(host, forKey: "host") } }
+    /// Weitere Displays (das erste ist `host`)
+    var extraHosts: [String] { didSet { d.set(extraHosts, forKey: "extraHosts") } }
+    /// Alle Displays, ohne leere und doppelte
+    var allHosts: [String] {
+        var seen = Set<String>()
+        return ([host] + extraHosts).map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty && seen.insert($0).inserted }
+    }
+    /// Licht aus nach so vielen Minuten ohne Rechner (0 = nie)
+    var sleepAfter: Int { didSet { d.set(sleepAfter, forKey: "sleepAfter") } }
+    /// Neue Display-Firmware automatisch aufspielen
+    var autoFirmware: Bool { didSet { d.set(autoFirmware, forKey: "autoFirmware") } }
+    /// "auto", "de" oder "en"
+    var language: String { didSet { d.set(language, forKey: "language") } }
+    var notifyWaiting: Bool { didSet { d.set(notifyWaiting, forKey: "notifyWaiting") } }
+    var notifyLimit: Bool { didSet { d.set(notifyLimit, forKey: "notifyLimit") } }
+    /// Ort fürs Wetter (leer = kein Wetter)
+    var weatherPlace: String { didSet { d.set(weatherPlace, forKey: "weatherPlace") } }
+    var weatherLat: Double { didSet { d.set(weatherLat, forKey: "weatherLat") } }
+    var weatherLon: Double { didSet { d.set(weatherLon, forKey: "weatherLon") } }
     var enabled: Bool { didSet { d.set(enabled, forKey: "enabled") } }
     var dayBrightness: Double { didSet { d.set(dayBrightness, forKey: "dayBrightness") } }
     var nightBrightness: Double { didSet { d.set(nightBrightness, forKey: "nightBrightness") } }
@@ -64,6 +83,8 @@ final class AppSettings {
             "nightMode": true, "nightStart": 22, "nightEnd": 7, "liveUsage": true, "cloudSessions": true, "rotateSessions": true,
             "displayThemeId": "neon", "appThemeId": "neon",
             "appMode": "menubar", "autoUpdate": true, "textScale": 1.0,
+            "sleepAfter": 0, "autoFirmware": true, "language": "auto", "notifyWaiting": true, "notifyLimit": true,
+            "weatherPlace": "", "weatherLat": 0.0, "weatherLon": 0.0,
         ])
         appMode = d.string(forKey: "appMode") ?? "menubar"
         autoUpdate = d.bool(forKey: "autoUpdate")
@@ -78,6 +99,15 @@ final class AppSettings {
         appCustom = AppSettings.load("appCustom", d) ?? Themes.preset("neon").app
         displayLayout = (AppSettings.load("displayLayout", d) as DisplayLayout?)?.normalized() ?? LayoutPresets.standard
         host = d.string(forKey: "host") ?? ""
+        extraHosts = d.stringArray(forKey: "extraHosts") ?? []
+        sleepAfter = d.integer(forKey: "sleepAfter")
+        autoFirmware = d.bool(forKey: "autoFirmware")
+        language = d.string(forKey: "language") ?? "auto"
+        notifyWaiting = d.bool(forKey: "notifyWaiting")
+        notifyLimit = d.bool(forKey: "notifyLimit")
+        weatherPlace = d.string(forKey: "weatherPlace") ?? ""
+        weatherLat = d.double(forKey: "weatherLat")
+        weatherLon = d.double(forKey: "weatherLon")
         enabled = d.bool(forKey: "enabled")
         dayBrightness = d.double(forKey: "dayBrightness")
         nightBrightness = d.double(forKey: "nightBrightness")

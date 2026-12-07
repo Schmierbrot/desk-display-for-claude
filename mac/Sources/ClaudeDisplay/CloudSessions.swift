@@ -86,7 +86,8 @@ final class CloudSessions {
                                secs: max(0, Int(now.timeIntervalSince(t.since))),
                                plan: t.state.plan, prompt: t.state.lastPrompt, busyCount: runningIds.count,
                                waiting: waiting, model: t.state.model, contextPct: t.state.contextPct,
-                               branch: t.state.branch, activity: waiting ? "Wartet auf dich" : t.state.activity)
+                               branch: t.state.branch, activity: waiting ? "Wartet auf dich" : t.state.activity,
+                               id: id)
         })
     }
 

@@ -49,14 +49,14 @@ final class Updater {
 
     /// Einmal täglich automatisch (falls in den Einstellungen aktiviert)
     func checkIfDue() {
-        guard AppSettings.shared.autoUpdate else { return }
+        guard AppSettings.shared.autoUpdate || AppSettings.shared.autoFirmware else { return }
         if let l = lastCheck, Date().timeIntervalSince(l) < 86_400 { return }
         Task { await check() }
     }
 
     @MainActor
     func check() async {
-        guard let repo = Self.repo else { message = "Kein Update-Kanal in dieser Version"; return }
+        guard let repo = Self.repo else { message = tr("Kein Update-Kanal in dieser Version"); return }
         checking = true; message = nil
         defer { checking = false; lastCheck = Date() }
         var req = URLRequest(url: URL(string: "https://api.github.com/repos/\(repo)/releases/latest")!,
@@ -66,7 +66,7 @@ final class Updater {
         guard let (data, resp) = try? await URLSession.shared.data(for: req),
               (resp as? HTTPURLResponse)?.statusCode == 200,
               let j = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
-            message = "GitHub gerade nicht erreichbar"; return
+            message = tr("GitHub gerade nicht erreichbar"); return
         }
         let tag = j["tag_name"] as? String ?? ""
         let assets = (j["assets"] as? [[String: Any]]) ?? []
@@ -92,31 +92,32 @@ final class Updater {
                          page: (j["html_url"] as? String).flatMap(URL.init),
                          appAsset: asset { $0.hasSuffix(".pkg") },
                          firmwareAsset: asset { $0 == "firmware.bin.gz" })
-        message = appUpdate ? "Version \(latest!.appVersion) ist verfügbar" : "Die App ist aktuell"
+        message = appUpdate ? tr("Version %@ ist verfügbar", "\(latest!.appVersion)") : tr("Die App ist aktuell")
     }
 
     /// Lädt den Installer und öffnet ihn – er beendet die App und startet die neue Version.
     @MainActor
     func installApp() async {
         guard let url = latest?.appAsset else { return }
-        message = "Lade Update …"; progress = 0
-        guard let file = await download(url) else { message = "Download fehlgeschlagen"; progress = nil; return }
+        message = tr("Lade Update …"); progress = 0
+        guard let file = await download(url) else { message = tr("Download fehlgeschlagen"); progress = nil; return }
         progress = nil
-        message = "Installer geöffnet"
+        message = tr("Installer geöffnet")
         NSWorkspace.shared.open(file)
     }
 
     /// Lädt die Firmware von GitHub und spielt sie per WLAN aufs Display.
     @MainActor
-    func installFirmware() async {
+    func installFirmware(hosts: [String]? = nil, automatic: Bool = false) async {
         guard let url = latest?.firmwareAsset else { return }
-        message = "Lade Firmware …"; progress = 0
+        if !automatic { message = tr("Lade Firmware …"); progress = 0 }
         guard let file = await download(url), let data = try? Data(contentsOf: file) else {
-            message = "Download fehlgeschlagen"; progress = nil; return
+            if !automatic { message = tr("Download fehlgeschlagen") }
+            progress = nil; return
         }
         progress = nil
         message = nil
-        Engine.shared.updateFirmware(data: data, filename: "firmware.bin.gz")
+        Engine.shared.updateFirmware(data: data, filename: "firmware.bin.gz", hosts: hosts)
     }
 
     @MainActor

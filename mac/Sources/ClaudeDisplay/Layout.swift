@@ -6,31 +6,33 @@ import AppKit
 /// Schrift und Größe an die Höhe des Rahmens an.
 enum WidgetKind: String, Codable, CaseIterable {
     case header, clock, ring, status, name, timer, step, limit5, limitWeek   // Ansicht „Arbeitet“
-    case ready, bigClock, date, calm                                         // Ansicht „Bereit“
+    case ready, bigClock, date, calm, weather, today                         // Ansicht „Bereit“
     case context, model, branch, activity                                    // Details zur Sitzung
     case label, line                                                         // eigene Bausteine
 
     var label: String {
         switch self {
-        case .header: return "Logo und Titel"
-        case .clock: return "Uhrzeit klein"
-        case .ring: return "Fortschrittsring"
+        case .header: return tr("Logo und Titel")
+        case .clock: return tr("Uhrzeit klein")
+        case .ring: return tr("Fortschrittsring")
         case .status: return "„Arbeitet“"
-        case .name: return "Sitzungsname"
-        case .timer: return "Laufzeit"
-        case .step: return "Aktueller Schritt"
-        case .limit5: return "Limit 5 Stunden"
-        case .limitWeek: return "Limit Woche"
+        case .name: return tr("Sitzungsname")
+        case .timer: return tr("Laufzeit")
+        case .step: return tr("Aktueller Schritt")
+        case .limit5: return tr("Limit 5 Stunden")
+        case .limitWeek: return tr("Limit Woche")
         case .ready: return "„bereit“"
-        case .bigClock: return "Uhrzeit groß"
-        case .date: return "Datum"
+        case .bigClock: return tr("Uhrzeit groß")
+        case .date: return tr("Datum")
         case .calm: return "„Alles ruhig“"
-        case .context: return "Kontext-Füllstand"
-        case .model: return "Modell"
-        case .branch: return "Git-Branch"
-        case .activity: return "Tut gerade"
-        case .label: return "Eigener Text"
-        case .line: return "Linie"
+        case .weather: return tr("Wetter")
+        case .today: return tr("Tagesbilanz")
+        case .context: return tr("Kontext-Füllstand")
+        case .model: return tr("Modell")
+        case .branch: return tr("Git-Branch")
+        case .activity: return tr("Tut gerade")
+        case .label: return tr("Eigener Text")
+        case .line: return tr("Linie")
         }
     }
 
@@ -46,6 +48,8 @@ enum WidgetKind: String, Codable, CaseIterable {
         case .limit5, .limitWeek: return "gauge.with.dots.needle.50percent"
         case .date: return "calendar"
         case .calm: return "capsule"
+        case .weather: return "cloud.sun"
+        case .today: return "checkmark.seal"
         case .context: return "chart.bar.fill"
         case .model: return "cpu"
         case .branch: return "arrow.triangle.branch"
@@ -56,7 +60,7 @@ enum WidgetKind: String, Codable, CaseIterable {
     }
 
     /// Bausteine mit wählbarer Ausrichtung
-    var alignable: Bool { [.clock, .name, .timer, .ready, .bigClock, .date, .label, .model, .branch, .activity].contains(self) }
+    var alignable: Bool { [.clock, .name, .timer, .ready, .bigClock, .date, .label, .model, .branch, .activity, .weather, .today].contains(self) }
 }
 
 enum TextAlign: String, Codable, CaseIterable { case left, center, right }
@@ -66,13 +70,13 @@ enum ColorRole: String, Codable, CaseIterable {
     case text, muted, dim, accent, accent2, good, edge
     var label: String {
         switch self {
-        case .text: return "Text"
-        case .muted: return "Gedämpft"
-        case .dim: return "Schwach"
-        case .accent: return "Akzent"
-        case .accent2: return "Akzent 2"
-        case .good: return "Grün"
-        case .edge: return "Rahmen"
+        case .text: return tr("Text")
+        case .muted: return tr("Gedämpft")
+        case .dim: return tr("Schwach")
+        case .accent: return tr("Akzent")
+        case .accent2: return tr("Akzent 2")
+        case .good: return tr("Grün")
+        case .edge: return tr("Rahmen")
         }
     }
     func rgb(_ t: DisplayTheme) -> RGB {
@@ -122,7 +126,7 @@ struct DisplayLayout: Codable, Equatable {
 
     static let activeKinds: [WidgetKind] = [.header, .clock, .ring, .status, .name, .timer, .step, .limit5, .limitWeek,
                                             .context, .model, .branch, .activity]
-    static let idleKinds: [WidgetKind] = [.header, .ready, .bigClock, .date, .calm, .limit5, .limitWeek]
+    static let idleKinds: [WidgetKind] = [.header, .ready, .bigClock, .date, .calm, .limit5, .limitWeek, .weather, .today]
 
     /// Ergänzt fehlende Bausteine (z. B. nach einem Update) und entfernt doppelte.
     func normalized() -> DisplayLayout {
@@ -250,14 +254,24 @@ enum LayoutPresets {
             LayoutItem(.limit5, 10, 198, 104, 36),
             LayoutItem(.limitWeek, 126, 198, 104, 36),
         ],
-        idle: standard.idle)
+        idle: [
+            LayoutItem(.header, 6, 6, 160, 24),
+            LayoutItem(.ready, 166, 6, 64, 24, align: .right),
+            LayoutItem(.bigClock, 10, 34, 220, 60, align: .center),
+            LayoutItem(.date, 8, 96, 224, 22, align: .center),
+            LayoutItem(.weather, 10, 124, 220, 30, align: .center),
+            LayoutItem(.today, 10, 158, 220, 26, align: .center),
+            LayoutItem(.calm, 57, 146, 126, 30, visible: false),
+            LayoutItem(.limit5, 10, 192, 104, 42),
+            LayoutItem(.limitWeek, 126, 192, 104, 42),
+        ])
 
     static let all: [LayoutPreset] = [
-        LayoutPreset(id: "standard", name: "Standard", layout: standard),
-        LayoutPreset(id: "focus", name: "Fokus", layout: focus),
-        LayoutPreset(id: "limits", name: "Limits groß", layout: bigLimits),
-        LayoutPreset(id: "big", name: "Groß", layout: big),
-        LayoutPreset(id: "details", name: "Details", layout: details),
+        LayoutPreset(id: "standard", name: tr("Standard"), layout: standard),
+        LayoutPreset(id: "focus", name: tr("Fokus"), layout: focus),
+        LayoutPreset(id: "limits", name: tr("Limits groß"), layout: bigLimits),
+        LayoutPreset(id: "big", name: tr("Groß"), layout: big),
+        LayoutPreset(id: "details", name: tr("Details"), layout: details),
     ]
 }
 
@@ -279,19 +293,21 @@ enum Widgets {
         case .clock: line(c, r, Renderer.clock(d.now), 0.667, 560, Palette.muted, item.align ?? .right)
         case .ring: if let s = d.session { ring(c, r, s, d.tick) }
         case .status: if let s = d.session { status(c, r, s, d.tick) }
-        case .context: if let s = d.session, let p = s.contextPct { meter(c, r, "KONTEXT", p, s.waiting ? Palette.warn : Palette.accent, d.tick) }
+        case .context: if let s = d.session, let p = s.contextPct { meter(c, r, tr("KONTEXT"), p, s.waiting ? Palette.warn : Palette.accent, d.tick) }
         case .model: if let m = d.session?.model { line(c, r, Self.modelName(m), 0.8, 600, Palette.muted, item.align ?? .left) }
         case .branch: if let b = d.session?.branch { branch(c, r, b, item.align ?? .left) }
-        case .activity: if let s = d.session, let a = s.activity { line(c, r, a, 0.8, 560, s.waiting ? Palette.warn : Palette.muted, item.align ?? .left) }
+        case .activity: if let s = d.session, let a = s.activity { line(c, r, localizedActivity(a), 0.8, 560, s.waiting ? Palette.warn : Palette.muted, item.align ?? .left) }
         case .name: if let s = d.session { name(c, r, s.name, item.align ?? .left) }
         case .timer: if let s = d.session { line(c, r, Renderer.fmtTimer(s.secs), 0.75, 560, Palette.muted, item.align ?? .left) }
         case .step: if let s = d.session { step(c, r, s) }
-        case .limit5: limit(c, r, "5 STD", d.usage.map { ($0.five, $0.stale) }, d.now, d.tick)
-        case .limitWeek: limit(c, r, "WOCHE", d.usage.map { ($0.week, $0.stale) }, d.now, d.tick)
+        case .limit5: limit(c, r, tr("5 STD"), d.usage.map { ($0.five, $0.stale) }, d.now, d.tick)
+        case .limitWeek: limit(c, r, tr("WOCHE"), d.usage.map { ($0.week, $0.stale) }, d.now, d.tick)
         case .ready: ready(c, r, item.align ?? .right)
         case .bigClock: line(c, r, Renderer.clock(d.now), 0.917, 330, Palette.text, item.align ?? .center)
         case .date: line(c, r, Renderer.dateText(d.now), 0.79, 600, Palette.muted, item.align ?? .center)
         case .calm: calm(c, r)
+        case .weather: weather(c, r, item.align ?? .center)
+        case .today: today(c, r, item.align ?? .center)
         case .label:
             let col = (item.color ?? .text).rgb(Palette.theme).ns
             line(c, r, item.text ?? "", 0.75, 620, col, item.align ?? .left)
@@ -343,7 +359,7 @@ enum Widgets {
                 c.arc(cx, cy, rad, w, 0, 360, Palette.warn.withAlphaComponent(0.35), caps: false)
             }
             c.text(cx, cy - rad * 0.1, "\(s.done)", roundedFont(rad * 0.75, 700), Palette.text, h: .center, v: .middle)
-            c.text(cx, cy + rad * 0.475, "von \(s.plan.count)", roundedFont(rad * 0.275, 600), Palette.muted, h: .center, v: .middle)
+            c.text(cx, cy + rad * 0.475, tr("von %d", s.plan.count), roundedFont(rad * 0.275, 600), Palette.muted, h: .center, v: .middle)
         } else {
             let start = CGFloat((tick * 40) % 360)
             if s.waiting { c.arc(cx, cy, rad, w, 0, 360, Palette.warn, caps: false) }
@@ -361,7 +377,7 @@ enum Widgets {
         let f = roundedFont(10 * k, 700)
         // „1/2“ beim Durchwechseln, sonst „+1“ für weitere arbeitende Sitzungen
         let more = s.total > 1 ? "  \(s.index)/\(s.total)" : s.busyCount > 1 ? "  +\(s.busyCount - 1)" : ""
-        let text = (s.waiting ? "WARTET AUF DICH" : "ARBEITET") + more
+        let text = (s.waiting ? tr("WARTET AUF DICH") : tr("ARBEITET")) + more
         let maxw = r.width - 13 * k
         var size = 10 * k, ff = f
         while size > 5, c.tlen(text, ff) + CGFloat(text.count) * 1.2 * k > maxw { size -= 0.5; ff = roundedFont(size, 700) }
@@ -428,12 +444,12 @@ enum Widgets {
         let k = r.height / 44
         let text: String, col: NSColor, accent: NSColor
         if s.waiting {
-            text = s.activity ?? "Wartet auf dich"; col = Palette.warn; accent = Palette.warn
+            text = localizedActivity(s.activity ?? "Wartet auf dich"); col = Palette.warn; accent = Palette.warn
         } else if !s.plan.isEmpty {
             if let cur = s.currentStep { text = cur; col = Palette.text; accent = Palette.accent }
-            else { text = "Alle Schritte erledigt"; col = Palette.good; accent = Palette.good }
+            else { text = tr("Alle Schritte erledigt"); col = Palette.good; accent = Palette.good }
         } else {
-            text = s.prompt ?? "Denkt nach …"; col = Palette.text; accent = Palette.accent
+            text = s.prompt ?? tr("Denkt nach …"); col = Palette.text; accent = Palette.accent
         }
         c.rrect(r.minX, r.minY, r.maxX, r.maxY, min(12 * k, r.width / 2, r.height / 2), stroke: s.waiting ? Palette.warn : Palette.edge)
         c.rrect(r.minX + 7 * k, r.minY + 9 * k, r.minX + 10.5 * k, r.maxY - 9 * k, 1.75 * k, fill: accent)
@@ -453,7 +469,7 @@ enum Widgets {
         let base = r.minY + 36 * k
         guard let (w, stale) = v else {
             c.text(r.minX, base, "–", roundedFont(24 * k, 700), Palette.dim, v: .baseline)
-            c.text(r.maxX, base, c.fit("nicht verfügbar", roundedFont(11 * k, 560), r.width * 0.7),
+            c.text(r.maxX, base, c.fit(tr("nicht verfügbar"), roundedFont(11 * k, 560), r.width * 0.7),
                    roundedFont(11 * k, 560), Palette.dim, h: .right, v: .baseline)
             c.bar(r.minX, r.minY + 41 * k, r.maxX, 5 * k, 0, Palette.dim)
             return
@@ -471,20 +487,20 @@ enum Widgets {
                     stroke: tick % 2 == 0 ? Palette.bad : Palette.bad.withAlphaComponent(0.35), width: max(1, 1.5 * k))
         }
         if let stale {
-            c.text(r.maxX, base, "Stand " + Renderer.clock(stale), small, Palette.dim, h: .right, v: .baseline)
+            c.text(r.maxX, base, tr("Stand ") + Renderer.clock(stale), small, Palette.dim, h: .right, v: .baseline)
         } else if let reset = w.reset {
             let t = Renderer.fmtReset(reset.timeIntervalSince(now))
             let f = critical ? roundedFont(11 * k, 700) : small
             // „Reset 45 min“, wenn Platz ist – sonst nur die Zeit
             let pctWidth = c.tlen("\(w.pct)%", big) + 6 * k
-            let label = critical && c.tlen("Reset " + t, f) <= r.width - pctWidth ? "Reset " + t : t
+            let label = critical && c.tlen(tr("Reset ") + t, f) <= r.width - pctWidth ? tr("Reset ") + t : t
             c.text(r.maxX, base, label, f, critical ? Palette.bad : Palette.muted, h: .right, v: .baseline)
         }
         c.bar(r.minX, r.minY + 41 * k, r.maxX, 5 * k, w.pct, col)
     }
 
     static func ready(_ c: Canvas, _ r: CGRect, _ a: TextAlign) {
-        let k = r.height / 24, f = roundedFont(13 * k, 600), tw = c.tlen("bereit", f)
+        let k = r.height / 24, f = roundedFont(13 * k, 600), tw = c.tlen(tr("bereit"), f)
         let dotSpace = 8 * k
         let left: CGFloat
         switch a {
@@ -492,8 +508,94 @@ enum Widgets {
         case .center: left = r.midX - (tw - dotSpace) / 2
         case .right: left = r.maxX - tw
         }
-        c.text(left, r.midY, "bereit", f, Palette.dim, v: .middle)
+        c.text(left, r.midY, tr("bereit"), f, Palette.dim, v: .middle)
         c.circle(left - dotSpace, r.midY, 3 * k, Palette.good)
+    }
+
+    /// Wetter: Symbol, Temperatur, Beschreibung
+    static func weather(_ c: Canvas, _ r: CGRect, _ a: TextAlign) {
+        guard let w = Weather.shared.current else {
+            line(c, r, AppSettings.shared.weatherPlace.isEmpty ? tr("Wetter: Ort in den Einstellungen wählen") : tr("Wetter wird geladen …"),
+                 0.4, 560, Palette.dim, a)
+            return
+        }
+        let k = Weather.kind(w.code)
+        let icon = r.height * 0.95
+        let tf = roundedFont(r.height * 0.62, 650), df = roundedFont(r.height * 0.42, 560)
+        let temp = "\(Int(w.temp.rounded()))°", desc = Weather.text(k)
+        let gap = r.height * 0.25
+        var total = icon + gap + c.tlen(temp, tf) + gap + c.tlen(desc, df)
+        let showDesc = total <= r.width
+        if !showDesc { total = icon + gap + c.tlen(temp, tf) }
+        var x = a == .left ? r.minX : a == .center ? r.midX - total / 2 : r.maxX - total
+        weatherIcon(c, CGRect(x: x, y: r.midY - icon / 2, width: icon, height: icon), k, day: w.isDay)
+        x += icon + gap
+        c.text(x, r.midY, temp, tf, Palette.text, v: .middle)
+        x += c.tlen(temp, tf) + gap
+        if showDesc { c.text(x, r.midY, desc, df, Palette.muted, v: .middle) }
+    }
+
+    /// Kleine Wettersymbole aus Grundformen
+    static func weatherIcon(_ c: Canvas, _ r: CGRect, _ k: Weather.Kind, day: Bool) {
+        let s = r.width, cx = r.midX, cy = r.midY
+        let sun = Palette.theme.warn.ns, cloud = Palette.muted, drop = Palette.accent
+        func sunAt(_ x: CGFloat, _ y: CGFloat, _ rad: CGFloat) {
+            if day {
+                c.circle(x, y, rad, sun)
+                c.ctx.setStrokeColor(sun.cgColor); c.ctx.setLineWidth(max(1, rad * 0.28)); c.ctx.setLineCap(.round)
+                for i in 0..<8 {
+                    let a = CGFloat(i) * .pi / 4
+                    c.ctx.move(to: CGPoint(x: x + cos(a) * rad * 1.45, y: y + sin(a) * rad * 1.45))
+                    c.ctx.addLine(to: CGPoint(x: x + cos(a) * rad * 1.85, y: y + sin(a) * rad * 1.85))
+                }
+                c.ctx.strokePath()
+            } else {
+                c.circle(x, y, rad * 1.2, sun)
+                c.circle(x + rad * 0.6, y - rad * 0.45, rad * 1.05, Palette.bg)    // Mondsichel
+            }
+        }
+        func cloudAt(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ col: NSColor) {
+            c.circle(x - w * 0.22, y + w * 0.06, w * 0.2, col)
+            c.circle(x + w * 0.02, y - w * 0.08, w * 0.27, col)
+            c.circle(x + w * 0.26, y + w * 0.08, w * 0.18, col)
+            c.rrect(x - w * 0.42, y + w * 0.04, x + w * 0.44, y + w * 0.26, w * 0.11, fill: col)
+        }
+        func lines(_ n: Int, _ col: NSColor, dots: Bool = false) {
+            for i in 0..<n {
+                let x = cx - s * 0.22 + CGFloat(i) * s * 0.22, y = cy + s * 0.3
+                if dots { c.circle(x, y + s * 0.06, s * 0.05, col) }
+                else {
+                    c.ctx.setStrokeColor(col.cgColor); c.ctx.setLineWidth(max(1, s * 0.07)); c.ctx.setLineCap(.round)
+                    c.ctx.move(to: CGPoint(x: x + s * 0.04, y: y)); c.ctx.addLine(to: CGPoint(x: x - s * 0.04, y: y + s * 0.14)); c.ctx.strokePath()
+                }
+            }
+        }
+        switch k {
+        case .clear: sunAt(cx, cy, s * 0.24)
+        case .partly: sunAt(cx - s * 0.14, cy - s * 0.14, s * 0.17); cloudAt(cx + s * 0.06, cy + s * 0.08, s * 0.72, cloud)
+        case .cloudy: cloudAt(cx, cy, s * 0.9, cloud)
+        case .fog:
+            for i in 0..<3 { let y = cy - s * 0.2 + CGFloat(i) * s * 0.2; c.rrect(cx - s * 0.4, y, cx + s * 0.4, y + s * 0.08, s * 0.04, fill: cloud) }
+        case .drizzle, .rain, .showers:
+            cloudAt(cx, cy - s * 0.12, s * 0.85, cloud); lines(k == .drizzle ? 2 : 3, drop)
+        case .snow: cloudAt(cx, cy - s * 0.12, s * 0.85, cloud); lines(3, Palette.text, dots: true)
+        case .thunder:
+            cloudAt(cx, cy - s * 0.12, s * 0.85, cloud)
+            c.ctx.setFillColor(sun.cgColor)
+            c.ctx.move(to: CGPoint(x: cx + s * 0.04, y: cy + s * 0.08)); c.ctx.addLine(to: CGPoint(x: cx - s * 0.12, y: cy + s * 0.3))
+            c.ctx.addLine(to: CGPoint(x: cx, y: cy + s * 0.3)); c.ctx.addLine(to: CGPoint(x: cx - s * 0.06, y: cy + s * 0.48))
+            c.ctx.addLine(to: CGPoint(x: cx + s * 0.14, y: cy + s * 0.22)); c.ctx.addLine(to: CGPoint(x: cx + s * 0.02, y: cy + s * 0.22))
+            c.ctx.closePath(); c.ctx.fillPath()
+        }
+    }
+
+    /// Tagesbilanz: Sitzungen, Schritte und Arbeitszeit heute
+    static func today(_ c: Canvas, _ r: CGRect, _ a: TextAlign) {
+        let t = DailyStats.shared.snapshot
+        let h = t.seconds / 3600, m = (t.seconds / 60) % 60
+        let time = h > 0 ? "\(h):" + String(format: "%02d", m) + " h" : "\(m) min"
+        let text = tr("Heute: %d Sitzungen · %d Schritte · %@", t.sessions, t.steps, time)
+        line(c, r, text, 0.62, 600, Palette.muted, a)
     }
 
     static func calm(_ c: Canvas, _ r: CGRect) {
@@ -501,7 +603,7 @@ enum Widgets {
         var size = r.height * 0.533
         var f = roundedFont(size, 620)
         let maxw = r.width - r.height * 0.6
-        while size > 6 && c.tlen("Alles ruhig", f) > maxw { size -= 0.5; f = roundedFont(size, 620) }
-        c.text(r.midX, r.midY, "Alles ruhig", f, Palette.muted, h: .center, v: .middle)
+        while size > 6 && c.tlen(tr("Alles ruhig"), f) > maxw { size -= 0.5; f = roundedFont(size, 620) }
+        c.text(r.midX, r.midY, tr("Alles ruhig"), f, Palette.muted, h: .center, v: .middle)
     }
 }

@@ -229,6 +229,9 @@ final class Canvas {
 // MARK: - Ansichten
 
 enum Renderer {
+    static let weekdays = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
+    static let months = ["January", "February", "March", "April", "May", "June", "July", "August",
+                         "September", "October", "November", "December"]
     static let wochentage = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"]
     static let monate = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August",
                          "September", "Oktober", "November", "Dezember"]
@@ -268,6 +271,8 @@ enum Renderer {
 
     static func dateText(_ now: Date) -> String {
         let cal = Calendar.current
-        return "\(wochentage[cal.component(.weekday, from: now) - 1]), \(cal.component(.day, from: now)). \(monate[cal.component(.month, from: now) - 1])"
+        let wd = cal.component(.weekday, from: now) - 1, day = cal.component(.day, from: now), m = cal.component(.month, from: now) - 1
+        if Lang.english { return "\(weekdays[wd]), \(months[m]) \(day)" }
+        return "\(wochentage[wd]), \(day). \(monate[m])"
     }
 }

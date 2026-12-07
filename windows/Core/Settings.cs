@@ -6,6 +6,23 @@ namespace ClaudeDisplay.Core;
 public sealed class AppSettings
 {
     public string Host { get; set; } = "";
+    /// <summary>Weitere Displays (das erste ist Host)</summary>
+    public List<string> ExtraHosts { get; set; } = [];
+    /// <summary>Alle Displays, ohne leere und doppelte</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public List<string> AllHosts => new[] { Host }.Concat(ExtraHosts).Select(h => (h ?? "").Trim()).Where(h => h.Length > 0).Distinct().ToList();
+    /// <summary>Licht aus nach so vielen Minuten ohne Rechner (0 = nie)</summary>
+    public int SleepAfter { get; set; }
+    /// <summary>Neue Display-Firmware automatisch aufspielen</summary>
+    public bool AutoFirmware { get; set; } = true;
+    /// <summary>"auto", "de" oder "en"</summary>
+    public string Language { get; set; } = "auto";
+    public bool NotifyWaiting { get; set; } = true;
+    public bool NotifyLimit { get; set; } = true;
+    /// <summary>Ort fürs Wetter (leer = kein Wetter)</summary>
+    public string WeatherPlace { get; set; } = "";
+    public double WeatherLat { get; set; }
+    public double WeatherLon { get; set; }
     public bool Enabled { get; set; } = true;
     public double DayBrightness { get; set; } = 60;
     public double NightBrightness { get; set; } = 8;

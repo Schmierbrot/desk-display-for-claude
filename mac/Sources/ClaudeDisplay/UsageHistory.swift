@@ -18,7 +18,7 @@ final class UsageHistory {
     private(set) var points: [Point] = []
     @ObservationIgnored private let url: URL = {
         let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("Claude Display", isDirectory: true)
+            .appendingPathComponent(tr("Claude Display"), isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir.appendingPathComponent("usage-history.json")
     }()
@@ -50,7 +50,7 @@ struct UsageHistoryCard: View {
         let pts = history.points.filter { $0.t >= from }
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                SectionLabel(text: "Verlauf")
+                SectionLabel(text: tr("Verlauf"))
                 Spacer()
                 Picker("", selection: $days) {
                     Text("24 Std.").tag(1)
@@ -59,20 +59,20 @@ struct UsageHistoryCard: View {
                 .pickerStyle(.segmented).labelsHidden().fixedSize()
             }
             if pts.count < 2 {
-                Text("Der Verlauf füllt sich, sobald die App ein paar Mal das Limit gelesen hat.")
+                Text(tr("Der Verlauf füllt sich, sobald die App ein paar Mal das Limit gelesen hat."))
                     .font(DS.font(12)).foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, minHeight: 110, alignment: .center)
             } else {
                 Chart {
                     ForEach(pts, id: \.t) { p in
-                        LineMark(x: .value("Zeit", p.t), y: .value("Prozent", p.five), series: .value("Limit", "5 Stunden"))
+                        LineMark(x: .value(tr("Zeit"), p.t), y: .value(tr("Prozent"), p.five), series: .value(tr("Limit"), "5 Stunden"))
                             .foregroundStyle(t.accent.color)
                             .interpolationMethod(.monotone)
-                        LineMark(x: .value("Zeit", p.t), y: .value("Prozent", p.week), series: .value("Limit", "Woche"))
+                        LineMark(x: .value(tr("Zeit"), p.t), y: .value(tr("Prozent"), p.week), series: .value(tr("Limit"), tr("Woche")))
                             .foregroundStyle(d.warn.color)
                             .interpolationMethod(.monotone)
                     }
-                    RuleMark(y: .value("Grenze", 100)).foregroundStyle(.white.opacity(0.15))
+                    RuleMark(y: .value(tr("Grenze"), 100)).foregroundStyle(.white.opacity(0.15))
                 }
                 .chartYScale(domain: 0...100)
                 .chartYAxis { AxisMarks(values: [0, 50, 100]) { v in
@@ -86,7 +86,7 @@ struct UsageHistoryCard: View {
                 .frame(height: DS.w(120))
                 HStack(spacing: 14) {
                     legend(t.accent.color, "5 Stunden")
-                    legend(d.warn.color, "Woche")
+                    legend(d.warn.color, tr("Woche"))
                 }
             }
         }

@@ -8,6 +8,9 @@ public sealed record DeviceInfo(string Version, string Ip, int Rssi, int Uptime,
 
 public enum PushResult { Shown, Standby }
 
+/// <summary>Verbindung kam gar nicht zustande (Display aus, falsche Adresse).</summary>
+public sealed class UnreachableException() : IOException(Lang.Tr("Display nicht erreichbar"));
+
 /// <summary>Spricht das Pixel-Protokoll der Firmware (Port 7777) und die HTTP-Endpunkte.</summary>
 public sealed class DisplayClient : IDisposable
 {
@@ -127,12 +130,12 @@ public sealed class DisplayClient : IDisposable
         var c = new TcpClient { NoDelay = true, ReceiveTimeout = 5000, SendTimeout = 5000 };
         try
         {
-            if (!c.ConnectAsync(Host, 7777).Wait(TimeSpan.FromSeconds(3))) throw new IOException("Display nicht erreichbar");
+            if (!c.ConnectAsync(Host, 7777).Wait(TimeSpan.FromSeconds(3))) { c.Dispose(); throw new UnreachableException(); }
         }
-        catch (Exception e) when (e is not IOException)
+        catch (Exception e) when (e is not UnreachableException)
         {
             c.Dispose();
-            throw new IOException("Display nicht erreichbar");
+            throw new UnreachableException();
         }
         tcp = c; stream = c.GetStream(); last = null; owner = false;
     }
@@ -164,17 +167,18 @@ public sealed class DisplayClient : IDisposable
     }
 
     /// <summary>Setzt die Helligkeit und hinterlegt den Plan für die Zeit ohne Rechner.</summary>
-    public void SetBrightness(int v, int day, int night, int nightStart, int nightEnd)
+    public void SetBrightness(int v, int day, int night, int nightStart, int nightEnd, int sleepAfter = 0)
     {
-        var q = $"v={Math.Clamp(v, 0, 100)}&d={day}&n={night}&ns={nightStart}&ne={nightEnd}";
+        // off= versteht erst Firmware 1.2 – ältere ignorieren es
+        var q = $"v={Math.Clamp(v, 0, 100)}&d={day}&n={night}&ns={nightStart}&ne={nightEnd}&off={sleepAfter}";
         try { http.GetAsync($"http://{Host}/brt?{q}").Wait(5000); } catch { }
     }
 
     /// <summary>Schickt das Theme für die Uhr ohne Rechner (ab Firmware 1.0).</summary>
-    public void SetTheme(DisplayTheme t)
+    public void SetTheme(DisplayTheme t, string lang = "de")
     {
         var q = $"a={t.Accent.HexString}&b={t.Accent2.HexString}&t={t.Text.HexString}&m={t.Muted.HexString}" +
-                $"&d={t.Dim.HexString}&e={t.Edge.HexString}&logo={(int)t.Logo}&title={Uri.EscapeDataString(t.Title)}";
+                $"&d={t.Dim.HexString}&e={t.Edge.HexString}&logo={(int)t.Logo}&title={Uri.EscapeDataString(t.Title)}&lang={lang}";
         try { http.GetAsync($"http://{Host}/theme?{q}").Wait(5000); } catch { }
     }
 

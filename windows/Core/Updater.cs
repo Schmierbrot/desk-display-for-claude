@@ -48,13 +48,13 @@ public sealed class Updater
 
     public void CheckIfDue()
     {
-        if (!AppSettings.Shared.AutoUpdate || DateTime.UtcNow - lastCheck < TimeSpan.FromHours(24)) return;
+        if (!(AppSettings.Shared.AutoUpdate || AppSettings.Shared.AutoFirmware) || DateTime.UtcNow - lastCheck < TimeSpan.FromHours(24)) return;
         _ = Check();
     }
 
     public async Task Check()
     {
-        if (Repo == null) { Message = "Kein Update-Kanal in dieser Version"; Notify(); return; }
+        if (Repo == null) { Message = Lang.Tr("Kein Update-Kanal in dieser Version"); Notify(); return; }
         Checking = true; Message = null; Notify();
         try
         {
@@ -62,7 +62,7 @@ public sealed class Updater
             req.Headers.UserAgent.ParseAdd($"ClaudeDisplay/{AppVersion}");
             req.Headers.Accept.ParseAdd("application/vnd.github+json");
             using var resp = await http.SendAsync(req);
-            if (!resp.IsSuccessStatusCode) { Message = "GitHub gerade nicht erreichbar"; return; }
+            if (!resp.IsSuccessStatusCode) { Message = Lang.Tr("GitHub gerade nicht erreichbar"); return; }
             var j = JsonDocument.Parse(await resp.Content.ReadAsStringAsync()).RootElement;
             var tag = j.GetProperty("tag_name").GetString() ?? "";
             var assets = j.GetProperty("assets").EnumerateArray()
@@ -89,9 +89,9 @@ public sealed class Updater
             Latest = new Release(tag, tag.TrimStart('v'), fw, j.TryGetProperty("body", out var b) ? b.GetString() ?? "" : "",
                 j.TryGetProperty("html_url", out var h) ? h.GetString() : null,
                 Asset(n => n == "claudedisplay.exe"), Asset(n => n == "firmware.bin.gz"));
-            Message = AppUpdate ? $"Version {Latest.AppVersion} ist verfügbar" : "Die App ist aktuell";
+            Message = AppUpdate ? Lang.Tr("Version %@ ist verfügbar", Latest.AppVersion) : Lang.Tr("Die App ist aktuell");
         }
-        catch { Message = "GitHub gerade nicht erreichbar"; }
+        catch { Message = Lang.Tr("GitHub gerade nicht erreichbar"); }
         finally { Checking = false; lastCheck = DateTime.UtcNow; Notify(); }
     }
 
@@ -111,9 +111,9 @@ public sealed class Updater
     public async Task<bool> InstallApp(Action shutdown)
     {
         if (Latest?.AppAsset == null || !OperatingSystem.IsWindows()) return false;
-        Message = "Lade Update …"; Notify();
+        Message = Lang.Tr("Lade Update …"); Notify();
         var data = await Download(Latest.AppAsset);
-        if (data == null) { Message = "Download fehlgeschlagen"; Notify(); return false; }
+        if (data == null) { Message = Lang.Tr("Download fehlgeschlagen"); Notify(); return false; }
         var exe = Environment.ProcessPath!;
         var tmp = Path.Combine(Path.GetTempPath(), "ClaudeDisplay-update.exe");
         await File.WriteAllBytesAsync(tmp, data);
@@ -129,13 +129,14 @@ public sealed class Updater
         return true;
     }
 
-    public async Task<string> InstallFirmware()
+    public async Task<string> InstallFirmware(IReadOnlyList<string>? hosts = null)
     {
-        if (Latest?.FirmwareAsset == null) return "Keine Firmware im Release";
-        Message = "Lade Firmware …"; Notify();
+        if (Latest?.FirmwareAsset == null) return Lang.Tr("Keine Firmware im Release");
+        bool automatic = hosts != null;
+        if (!automatic) { Message = Lang.Tr("Lade Firmware …"); Notify(); }
         var data = await Download(Latest.FirmwareAsset);
-        Message = null; Notify();
-        if (data == null) return "Download fehlgeschlagen";
-        return await Engine.Shared.UpdateFirmwareAsync(data, "firmware.bin.gz");
+        if (!automatic) { Message = null; Notify(); }
+        if (data == null) return Lang.Tr("Download fehlgeschlagen");
+        return await Engine.Shared.UpdateFirmwareAsync(data, "firmware.bin.gz", hosts);
     }
 }

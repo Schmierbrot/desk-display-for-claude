@@ -23,6 +23,8 @@ struct SessionInfo: Equatable {
     /// Position beim Durchwechseln mehrerer Sitzungen (1 von total)
     var index = 1
     var total = 1
+    /// Kennung der Sitzung (für Tagesbilanz und Mitteilungen)
+    var id: String = ""
 
     var done: Int { plan.filter { $0.status == "completed" }.count }
     var currentStep: String? {
@@ -287,11 +289,12 @@ final class ClaudeData {
             let name = (s["name"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? (cwd as NSString).lastPathComponent
             let since = (s["statusUpdatedAt"] as? Double ?? 0) / 1000
             let waiting = f.waiting || (st?.awaitingUser ?? false)
-            return SessionInfo(name: name.isEmpty ? "Sitzung" : name,
+            return SessionInfo(name: name.isEmpty ? tr("Sitzung") : name,
                                secs: max(0, Int(now.timeIntervalSince1970 - since)),
                                plan: st?.plan ?? [], prompt: st?.lastPrompt, busyCount: 0,
                                waiting: waiting, model: st?.model, contextPct: st?.contextPct,
-                               branch: st?.branch, activity: waiting ? (st?.activity.flatMap(Self.waitingText) ?? "Wartet auf dich") : st?.activity)
+                               branch: st?.branch, activity: waiting ? (st?.activity.flatMap(Self.waitingText) ?? "Wartet auf dich") : st?.activity,
+                               id: id)
         }
         // Cloud-Sitzungen (Claude Code im Browser/in der Cloud) – lokale Arbeit hat Vorrang
         list += CloudSessions.shared.running()
@@ -606,4 +609,15 @@ enum ClaudeLogin {
         let (st, _) = run(["-i"], stdin: "add-generic-password -U -a \"\(acct)\" -s \"\(service)\" -X \(hex)\n")
         return st == 0
     }
+}
+
+
+/// Tätigkeit in der eingestellten Sprache („Bearbeitet X“ → „Editing X“)
+func localizedActivity(_ a: String) -> String {
+    guard Lang.english else { return a }
+    if Translations.en[a] != nil { return tr(a) }
+    for p in ["Bearbeitet ", "Liest ", "Führt aus: ", "Agent: ", "Nutzt "] where a.hasPrefix(p) {
+        return tr(p + "%@", String(a.dropFirst(p.count)))
+    }
+    return a
 }

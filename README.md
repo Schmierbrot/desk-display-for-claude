@@ -2,7 +2,7 @@
 
 **Ein kleines Schreibtisch-Display für Claude Code.** Zeigt live, woran Claude gerade arbeitet – mit Fortschritt, aktuellem Schritt und deinem Nutzungslimit – auf einem günstigen [GeekMagic SmallTV-Ultra](https://github.com/GeekMagicClock/smalltv-ultra) (ESP8266, 240 × 240 px).
 
-*A tiny desk display for Claude Code: live session progress and your usage limit on a GeekMagic SmallTV-Ultra. Apps for macOS and Windows, custom firmware, setup wizard, OTA updates. (UI in German.)*
+**[English version → README.en.md](README.en.md)** · App und Display gibt es auf Deutsch und Englisch.
 
 ![Display-Vorlagen](docs/display-themes.png)
 
@@ -14,14 +14,18 @@
 - **Nutzungslimit** – 5-Stunden- und Wochenlimit mit Zeit bis zum Reset, etwa jede Minute aktualisiert; ab 90 % eine deutliche Warnung, in der App ein Verlauf über 24 Stunden oder 7 Tage
 - **Eigene Uhr** – läuft kein Rechner, zeigt das Display Uhrzeit und Datum (Zeit per NTP)
 - **Mac und PC gleichzeitig** – der Rechner mit aktiver Sitzung bekommt das Display
+- **Mehrere Displays** – eine App steuert beliebig viele Displays, z. B. im Büro und zu Hause
+- **Mitteilungen** – Hinweis am Rechner, wenn Claude auf dich wartet oder das Limit 90 % erreicht
+- **Wetter und Tagesbilanz** – auf dem Ruhe-Bildschirm: Wetter für deinen Ort (Open-Meteo) und was Claude heute geschafft hat
 - **Einrichtungs-Assistent** – findet das Display im WLAN, spielt bei neuen Geräten die Firmware auf, verbindet dein Claude-Konto
 - **Frei gestaltbar** – Vorlagen (Neon, Claude, Aurora, Sunset, Mono) oder eigene Farben, Logo und Titel – getrennt für App und Display
-- **Layout-Editor** – jedes Element auf dem Display frei verschieben, in der Größe ändern, ausblenden oder eigene Texte und Linien hinzufügen; mit Vorlagen (Standard, Fokus, Limits groß, Groß), Hilfslinien und Rückgängig
+- **Layout-Editor** – jedes Element auf dem Display frei verschieben, in der Größe ändern, ausblenden oder eigene Texte und Linien hinzufügen; mit Vorlagen (Standard, Fokus, Limits groß, Groß, Details), Hilfslinien und Rückgängig
 - **Menüleiste oder Fenster** – unauffällig in der Menüleiste/im Infobereich oder als App mit Dashboard
 - **Schriftgröße** – die ganze App in vier Stufen von „Klein“ bis „Sehr groß“
 - **Stabile Übertragung** – sofortiges Neuverbinden nach Abbrüchen, regelmäßige Vollbilder zur Selbstkorrektur, die Firmware räumt tote Verbindungen auf und überwacht das WLAN
-- **Updates über GitHub** – App und Display-Firmware lassen sich direkt in der App aktualisieren
-- **Nachtmodus** – dimmt automatisch, auch wenn kein Rechner läuft
+- **Updates über GitHub** – App-Updates direkt in der App, neue Display-Firmware spielt die App auf Wunsch automatisch auf
+- **Nachtmodus und Schlafen** – dimmt nachts automatisch und schaltet das Licht aus, wenn länger kein Rechner läuft
+- **Deutsch und Englisch** – App und Display, automatisch nach Systemsprache oder umschaltbar
 
 ## Was du brauchst
 
@@ -53,7 +57,8 @@ Beim ersten Start führt dich der Assistent durch alles:
 - **Inoffizielles Projekt.** Nicht von Anthropic. „Claude“ ist eine Marke von Anthropic.
 - **Nutzungslimit und Cloud-Sitzungen:** Die App liest beides über den lokalen Login der Claude-Code-CLI und nicht offiziell dokumentierte Schnittstellen. Sie können sich jederzeit ändern; dann fehlt nur die jeweilige Anzeige. Cloud-Sitzungen lassen sich in den Einstellungen abschalten.
 - **Firmware:** Das Aufspielen ersetzt die Original-Firmware (Wetter, Fotos). Zurück zur Original-Firmware kann GeekMagic einen Aktivierungscode verlangen. Der USB-Anschluss liefert nur Strom – startet eine Firmware gar nicht, hilft nur ein serieller Adapter.
-- **Datenschutz:** Alles läuft lokal. Die App spricht nur mit deinem Display im WLAN, mit Anthropic (Limit, Login, Cloud-Sitzungen) und mit GitHub (Updates). Keine Telemetrie.
+- **Mitteilungen auf dem Mac:** Weil die App nicht signiert ist, erlaubt macOS ihr keine Systemmitteilungen – sie zeigt stattdessen ein eigenes kleines Hinweisfenster oben rechts.
+- **Datenschutz:** Alles läuft lokal. Die App spricht nur mit deinem Display im WLAN, mit Anthropic (Limit, Login, Cloud-Sitzungen), mit GitHub (Updates) und – nur wenn du einen Ort fürs Wetter einstellst – mit Open-Meteo (nur die Koordinaten). Keine Telemetrie.
 
 ## Wie es funktioniert
 
@@ -76,7 +81,9 @@ Anthropic-API (Limit) ───────────────────�
 | `mac/` | SwiftUI-App (Menüleiste/Fenster, Assistent, Updates) |
 | `windows/` | Avalonia/.NET-App (läuft zum Testen auch auf macOS) |
 | `firmware/` | PlatformIO-Firmware für den ESP8266 + Generator für Schriften |
-| `scripts/` | Release-Skript |
+| `scripts/` | Release-Skript, Übersetzungen (`i18n.py`) |
+| `i18n/` | englische Übersetzungen (`en.json`) – gemeinsam für Mac und Windows |
+| `tests/fixtures/` | nachgebaute Claude-Code-Protokolle für die automatischen Tests |
 
 ## Selbst bauen
 
@@ -93,6 +100,8 @@ cd windows && dotnet publish -c Release -r win-x64 -o publish
 # Alles lokal bauen und als GitHub-Release veröffentlichen
 ./scripts/release.sh 1.0.0
 ```
+
+**Tests:** `ClaudeDisplay --parser-test tests/fixtures` prüft die Sitzungserkennung (Desktop-App, Terminal, Cloud, Wartezustand); `python3 scripts/i18n.py check` prüft, ob alle Texte übersetzt sind. Beides läuft bei jedem Push in GitHub Actions (`.github/workflows/test.yml`) – auf macOS und auf echtem Windows.
 
 Releases baut auch **GitHub Actions** (`.github/workflows/build.yml`): Ein Tag wie `v1.4.0` pushen – Firmware, macOS-Installer und Windows-App werden auf sauberen Rechnern gebaut, geprüft (die Windows-App wird dabei auf echtem Windows gestartet) und veröffentlicht. Den Release-Text liest der Workflow aus `.github/release-notes/v1.4.0.md`.
 

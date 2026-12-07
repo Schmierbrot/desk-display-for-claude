@@ -36,17 +36,17 @@ enum LogoStyle: String, Codable, CaseIterable, Identifiable {
     var id: String { rawValue }
     var label: String {
         switch self {
-        case .ring: return "Ring"
-        case .spark: return "Stern"
-        case .dot: return "Punkt"
-        case .none: return "Kein Logo"
+        case .ring: return tr("Ring")
+        case .spark: return tr("Stern")
+        case .dot: return tr("Punkt")
+        case .none: return tr("Kein Logo")
         }
     }
     var firmwareCode: Int { [.ring: 0, .spark: 1, .dot: 2, .none: 3][self]! }
 }
 
 /// Aussehen des Displays.
-struct DisplayTheme: Codable, Equatable {
+struct DisplayTheme: Codable, Equatable, Hashable {
     var accent: RGB, accent2: RGB
     var text: RGB, muted: RGB, dim: RGB
     var edge: RGB, track: RGB

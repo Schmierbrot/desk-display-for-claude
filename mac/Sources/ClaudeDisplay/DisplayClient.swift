@@ -207,21 +207,23 @@ final class DisplayClient {
     }
 
     /// Setzt die Helligkeit und hinterlegt den Plan für die Zeit ohne Rechner.
-    func setBrightness(_ v: Int, day: Int, night: Int, nightStart: Int, nightEnd: Int) {
-        let q = "v=\(max(0, min(100, v)))&d=\(day)&n=\(night)&ns=\(nightStart)&ne=\(nightEnd)"
+    func setBrightness(_ v: Int, day: Int, night: Int, nightStart: Int, nightEnd: Int, sleepAfter: Int = 0) {
+        // off= versteht erst Firmware 1.2 – ältere ignorieren es
+        let q = "v=\(max(0, min(100, v)))&d=\(day)&n=\(night)&ns=\(nightStart)&ne=\(nightEnd)&off=\(sleepAfter)"
         guard let url = URL(string: "http://\(host)/brt?\(q)") else { return }
         var req = URLRequest(url: url); req.timeoutInterval = 4
         _ = syncRequest(req)
     }
 
     /// Schickt das Theme für die Uhr ohne Rechner (ab Firmware 1.0).
-    func setTheme(_ t: DisplayTheme) {
+    func setTheme(_ t: DisplayTheme, lang: String = "de") {
         var c = URLComponents(string: "http://\(host)/theme")!
         c.queryItems = [
             .init(name: "a", value: t.accent.hex), .init(name: "b", value: t.accent2.hex),
             .init(name: "t", value: t.text.hex), .init(name: "m", value: t.muted.hex),
             .init(name: "d", value: t.dim.hex), .init(name: "e", value: t.edge.hex),
             .init(name: "logo", value: String(t.logo.firmwareCode)), .init(name: "title", value: t.title),
+            .init(name: "lang", value: lang),
         ]
         guard let url = c.url else { return }
         var req = URLRequest(url: url); req.timeoutInterval = 4
