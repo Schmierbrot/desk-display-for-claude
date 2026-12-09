@@ -367,6 +367,8 @@ final class ClaudeData {
     private struct Sample { var five: UsageWindow; var week: UsageWindow; var fetched: Date }
     private var lastLive: Sample? = ClaudeData.loadSample()
     private var nextFetch = Date.distantPast
+    /// Wie oft hintereinander gedrosselt (HTTP 429) – die Wartezeit wächst damit
+    private var throttled = 0
 
     /// `fetch`: nur der Rechner, der gerade aufs Display zeichnet, fragt die API ab.
     func usage(live: Bool, fetch: Bool = true) -> Usage? {
@@ -375,12 +377,17 @@ final class ClaudeData {
         if fetch, now >= nextFetch {
             switch usageFromAPI() {
             case .ok(let s):
+                throttled = 0
                 lastLive = s
                 ClaudeData.saveSample(s)
                 UsageHistory.shared.add(five: s.five.pct, week: s.week.pct)
                 nextFetch = now.addingTimeInterval(60)
             case .rateLimited:
-                nextFetch = now.addingTimeInterval(30)
+                // Gedrosselt: nicht dauernd nachfragen, sonst bleibt die Drosselung bestehen (1, 2, 4, 8, höchstens 10 min)
+                throttled += 1
+                let wait = min(600, 60 * pow(2, Double(throttled - 1)))
+                nextFetch = now.addingTimeInterval(wait)
+                if throttled == 1 || throttled % 5 == 0 { Log.write("Limit: Schnittstelle drosselt (429), nächster Versuch in \(Int(wait)) s") }
             case .failed(let why):
                 nextFetch = now.addingTimeInterval(30)
                 Log.write("Limit: \(why)")

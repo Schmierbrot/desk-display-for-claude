@@ -31,6 +31,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             RenderTest.scenarios(to: args[i + 1])
             exit(0)
         }
+        if let i = args.firstIndex(of: "--render-stale"), i + 1 < args.count {
+            // eigenes Layout mit veraltetem Limit-Wert (Stand …) – Arbeit und Ruhe nebeneinander
+            let now = Date()
+            let use = Usage(five: UsageWindow(pct: 35, reset: now.addingTimeInterval(5900)),
+                            week: UsageWindow(pct: 100, reset: now.addingTimeInterval(500_000)), stale: now.addingTimeInterval(-300))
+            let views = [Renderer.render(session: Sample.session, usage: use, tick: 2).image, Renderer.render(session: nil, usage: use, tick: 2).image]
+            let out = CGContext(data: nil, width: 490, height: 245, bitsPerComponent: 8, bytesPerRow: 0,
+                                space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+            for (n, v) in views.enumerated() { out.draw(v, in: CGRect(x: 2 + n * 245, y: 2, width: 240, height: 240)) }
+            try? NSBitmapImageRep(cgImage: out.makeImage()!).representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: args[i + 1]))
+            exit(0)
+        }
         if let i = args.firstIndex(of: "--weather-icons"), i + 1 < args.count {
             // alle Wettersymbole (Tag und Nacht) als Bild
             let c = Canvas()

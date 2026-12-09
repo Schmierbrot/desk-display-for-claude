@@ -392,6 +392,8 @@ public sealed class ClaudeData
     static string SampleFile => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "ClaudeDisplay", "last-usage.json");
     Sample? lastLive = LoadSample();
     DateTime nextFetch = DateTime.MinValue;
+    /// <summary>Wie oft hintereinander gedrosselt (HTTP 429) – die Wartezeit wächst damit.</summary>
+    int throttled;
 
     /// <summary>fetch: nur der Rechner, der gerade aufs Display zeichnet, fragt die API ab.</summary>
     public Usage? GetUsage(bool live, bool fetch = true)
@@ -401,8 +403,16 @@ public sealed class ClaudeData
         if (fetch && now >= nextFetch)
         {
             var (sample, limited, why) = UsageFromApi();
-            if (sample != null) { lastLive = sample; SaveSample(sample); UsageHistory.Shared.Add(sample.Five.Pct, sample.Week.Pct); nextFetch = now.AddSeconds(60); }
-            else { nextFetch = now.AddSeconds(30); if (!limited) Log.Write("Limit: " + why); }
+            if (sample != null) { throttled = 0; lastLive = sample; SaveSample(sample); UsageHistory.Shared.Add(sample.Five.Pct, sample.Week.Pct); nextFetch = now.AddSeconds(60); }
+            else if (limited)
+            {
+                // Gedrosselt: nicht dauernd nachfragen, sonst bleibt die Drosselung bestehen (1, 2, 4, 8, höchstens 10 min)
+                throttled++;
+                var wait = Math.Min(600, 60 * Math.Pow(2, throttled - 1));
+                nextFetch = now.AddSeconds(wait);
+                if (throttled == 1 || throttled % 5 == 0) Log.Write($"Limit: Schnittstelle drosselt (429), nächster Versuch in {(int)wait} s");
+            }
+            else { nextFetch = now.AddSeconds(30); Log.Write("Limit: " + why); }
         }
         var best = lastLive;
         if (best == null || now - best.Fetched >= MaxAge) return null;

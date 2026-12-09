@@ -456,15 +456,27 @@ public static class Widgets
             c.RRect(r.Left - pad, r.Top - pad, r.Right + pad, r.Bottom + pad, 6 * k,
                     stroke: tick % 2 == 0 ? Pal.Bad : Pal.Bad.WithAlpha(90), width: Math.Max(1, 1.5f * k));
         }
-        if (stale is { } st) c.Text(r.Right, b, Lang.Tr("Stand ") + st.ToString("HH:mm"), small, Pal.Dim, Canvas.H.Right, Canvas.V.Baseline);
+        // Rechte Angabe darf die Prozentzahl nie überdecken: erst kürzer, dann kleiner, sonst weglassen
+        float avail = r.Width - (c.TLen(w.Pct.ToString(), big) + k + c.TLen("%", F(13 * k, 650)) + 6 * k);
+        (string, SKFont)? Fitted(string[] options, int weight)
+        {
+            foreach (var o in options)
+                for (float size = 11 * k; size >= 8 * k; size -= 0.5f)
+                    if (c.TLen(o, F(size, weight)) <= avail) return (o, F(size, weight));
+            return null;
+        }
+        _ = small;
+        if (stale is { } st)
+        {
+            var clock = st.ToString("HH:mm");
+            if (Fitted([Lang.Tr("Stand ") + clock, clock], 560) is var (text, f)) c.Text(r.Right, b, text, f, Pal.Dim, Canvas.H.Right, Canvas.V.Baseline);
+        }
         else if (w.Reset is { } rs)
         {
             var t = Renderer.FmtReset(rs - DateTime.UtcNow);
-            var f = critical ? F(11 * k, 700) : small;
             // „Reset 45 min“, wenn Platz ist – sonst nur die Zeit
-            float pctWidth = c.TLen(w.Pct + "%", big) + 6 * k;
-            var lbl = critical && c.TLen(Lang.Tr("Reset ") + t, f) <= r.Width - pctWidth ? Lang.Tr("Reset ") + t : t;
-            c.Text(r.Right, b, lbl, f, critical ? Pal.Bad : Pal.Muted, Canvas.H.Right, Canvas.V.Baseline);
+            if (Fitted(critical ? [Lang.Tr("Reset ") + t, t] : [t], critical ? 700 : 560) is var (text, f))
+                c.Text(r.Right, b, text, f, critical ? Pal.Bad : Pal.Muted, Canvas.H.Right, Canvas.V.Baseline);
         }
         c.Bar(r.Left, r.Top + 41 * k, r.Right, 5 * k, w.Pct, col);
     }

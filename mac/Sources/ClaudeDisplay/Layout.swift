@@ -486,15 +486,30 @@ enum Widgets {
             c.rrect(r.minX - pad, r.minY - pad, r.maxX + pad, r.maxY + pad, 6 * k,
                     stroke: tick % 2 == 0 ? Palette.bad : Palette.bad.withAlphaComponent(0.35), width: max(1, 1.5 * k))
         }
+        // Rechte Angabe darf die Prozentzahl nie überdecken: erst kürzer, dann kleiner, sonst weglassen
+        let avail = r.width - (c.tlen("\(w.pct)", big) + k + c.tlen("%", roundedFont(13 * k, 650)) + 6 * k)
+        func fitted(_ options: [String], _ weight: CGFloat) -> (String, NSFont)? {
+            for o in options {
+                var size = 11 * k
+                while size >= 8 * k {
+                    let f = roundedFont(size, weight)
+                    if c.tlen(o, f) <= avail { return (o, f) }
+                    size -= 0.5
+                }
+            }
+            return nil
+        }
+        _ = small
         if let stale {
-            c.text(r.maxX, base, tr("Stand ") + Renderer.clock(stale), small, Palette.dim, h: .right, v: .baseline)
+            if let (text, f) = fitted([tr("Stand ") + Renderer.clock(stale), Renderer.clock(stale)], 560) {
+                c.text(r.maxX, base, text, f, Palette.dim, h: .right, v: .baseline)
+            }
         } else if let reset = w.reset {
             let t = Renderer.fmtReset(reset.timeIntervalSince(now))
-            let f = critical ? roundedFont(11 * k, 700) : small
             // „Reset 45 min“, wenn Platz ist – sonst nur die Zeit
-            let pctWidth = c.tlen("\(w.pct)%", big) + 6 * k
-            let label = critical && c.tlen(tr("Reset ") + t, f) <= r.width - pctWidth ? tr("Reset ") + t : t
-            c.text(r.maxX, base, label, f, critical ? Palette.bad : Palette.muted, h: .right, v: .baseline)
+            if let (text, f) = fitted(critical ? [tr("Reset ") + t, t] : [t], critical ? 700 : 560) {
+                c.text(r.maxX, base, text, f, critical ? Palette.bad : Palette.muted, h: .right, v: .baseline)
+            }
         }
         c.bar(r.minX, r.minY + 41 * k, r.maxX, 5 * k, w.pct, col)
     }
