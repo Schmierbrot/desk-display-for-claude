@@ -66,7 +66,9 @@ struct PanelView: View {
 
     @ViewBuilder private var notices: some View {
         let claude = ClaudeConnect.shared, updater = Updater.shared
-        if !claude.isConnected && claude.state != .checking {
+        if claude.state == .expired {
+            notice("person.crop.circle.badge.exclamationmark", tr("Claude-Login abgelaufen"), tr("Neu anmelden")) { claude.relogin() }
+        } else if !claude.isConnected && claude.state != .checking {
             notice("person.crop.circle.badge.exclamationmark", tr("Claude nicht verbunden"), tr("Verbinden")) { SettingsWindow.show() }
         } else if updater.appUpdate, let v = updater.latest?.appVersion {
             notice("arrow.down.circle.fill", tr("Update %@ verfügbar", "\(v)"), tr("Installieren")) { Task { await Updater.shared.installApp() } }

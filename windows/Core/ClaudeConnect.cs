@@ -3,7 +3,8 @@ using System.Text.Json;
 
 namespace ClaudeDisplay.Core;
 
-public enum ClaudeState { Checking, NotInstalled, Installing, LoggedOut, LoggingIn, Connected, Failed }
+/// <summary>Expired: die CLI hält sich für angemeldet, aber der Login lässt sich nicht mehr erneuern</summary>
+public enum ClaudeState { Checking, NotInstalled, Installing, LoggedOut, LoggingIn, Connected, Expired, Failed }
 
 /// <summary>
 /// Verbindung zu Claude: findet bzw. installiert die offizielle Claude-Code-CLI und
@@ -18,6 +19,35 @@ public sealed class ClaudeConnect
     public string? Plan { get; private set; }
     public string? Error { get; private set; }
     public bool IsConnected => State == ClaudeState.Connected;
+    /// <summary>Bis dahin lässt sich der Login erneuern – gesetzt, wenn das in weniger als 3 Tagen ist</summary>
+    public DateTime? ExpiresSoon { get; private set; }
+
+    ClaudeConnect()
+    {
+        ClaudeData.LoginChanged += expired =>
+        {
+            if (State == ClaudeState.LoggingIn) return;
+            Refresh();
+            Notifier.Shared.LoginExpired(expired);
+        };
+    }
+
+    /// <summary>„heute“, „morgen“, „in 3 Tagen“</summary>
+    public static string Relative(DateTime utc)
+    {
+        var days = (utc.ToLocalTime().Date - DateTime.Now.Date).Days;
+        return days <= 0 ? Lang.Tr("heute") : days == 1 ? Lang.Tr("morgen") : Lang.Tr("in %d Tagen", days);
+    }
+
+    /// <summary>Ist der Login wirklich nutzbar? (`auth status` meldet auch einen abgelaufenen als angemeldet)</summary>
+    static ClaudeState Usable(out DateTime? soon)
+    {
+        soon = null;
+        var (health, until) = ClaudeData.LoginHealth();
+        if (health == ClaudeData.Health.Expired) return ClaudeState.Expired;
+        if (until is { } u && u - DateTime.UtcNow < TimeSpan.FromDays(3)) soon = u;
+        return ClaudeState.Connected;
+    }
 
     static string Home => Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
 
@@ -46,7 +76,9 @@ public sealed class ClaudeConnect
                 if (j.TryGetProperty("loggedIn", out var li) && li.GetBoolean())
                 {
                     Plan = j.TryGetProperty("subscriptionType", out var st) ? Cap(st.GetString()) : null;
-                    Set(ClaudeState.Connected);
+                    var state = Usable(out var soon);
+                    ExpiresSoon = soon;
+                    Set(state);
                 }
                 else Set(ClaudeState.LoggedOut);
             }
@@ -80,6 +112,7 @@ public sealed class ClaudeConnect
     {
         var cli = CliPath();
         if (cli == null) { Set(ClaudeState.NotInstalled); return; }
+        var before = ClaudeData.LoginStamp();   // neue Anmeldung = anderer Login als vorher
         Set(ClaudeState.LoggingIn);
         Task.Run(async () =>
         {
@@ -94,8 +127,11 @@ public sealed class ClaudeConnect
                     await Task.Delay(2000);
                     try
                     {
+                        // erst fertig, wenn der Login wirklich gültig ist (ein abgelaufener zählt schon als „angemeldet“)
                         var j = JsonDocument.Parse(Run(cli, "auth status")).RootElement;
-                        if (j.TryGetProperty("loggedIn", out var li) && li.GetBoolean()) { Refresh(); return; }
+                        if (j.TryGetProperty("loggedIn", out var li) && li.GetBoolean() && ClaudeData.LoginStamp() != before
+                            && Usable(out _) == ClaudeState.Connected)
+                        { ClaudeData.ResetLogin(); Refresh(); return; }
                     }
                     catch { }
                 }

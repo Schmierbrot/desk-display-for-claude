@@ -73,7 +73,7 @@ public sealed class App : Application
             ClaudeConnect.Shared.Refresh();
             Updater.Shared.CheckIfDue();
             var updateTimer = new Avalonia.Threading.DispatcherTimer { Interval = TimeSpan.FromHours(6) };
-            updateTimer.Tick += (_, _) => Updater.Shared.CheckIfDue();
+            updateTimer.Tick += (_, _) => { Updater.Shared.CheckIfDue(); ClaudeConnect.Shared.Refresh(); };
             updateTimer.Start();
             if (AppSettings.Shared.SetupDone) ApplyMode(); else OpenSetup();
 

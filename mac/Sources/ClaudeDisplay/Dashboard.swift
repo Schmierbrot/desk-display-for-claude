@@ -238,7 +238,13 @@ struct DashboardView: View {
     }
 
     @ViewBuilder private var banners: some View {
-        if !claude.isConnected, claude.state != .checking {
+        if claude.state == .expired {
+            banner(icon: "person.crop.circle.badge.exclamationmark", text: tr("Der Claude-Login ist abgelaufen (etwa alle 30 Tage nötig) – ohne ihn fehlt das Nutzungslimit."),
+                   action: tr("Neu anmelden")) { claude.relogin() }
+        } else if let d = claude.expiresSoon, claude.isConnected {
+            banner(icon: "clock.badge.exclamationmark", text: tr("Der Claude-Login läuft %@ ab.", ClaudeConnect.relative(d)),
+                   action: tr("Neu anmelden")) { claude.relogin() }
+        } else if !claude.isConnected, claude.state != .checking {
             banner(icon: "person.crop.circle.badge.exclamationmark", text: tr("Claude ist nicht verbunden – ohne Login gibt es kein Nutzungslimit."),
                    action: tr("Verbinden")) { SetupWindow.show() }
         }

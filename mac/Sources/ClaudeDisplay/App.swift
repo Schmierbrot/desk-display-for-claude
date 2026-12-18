@@ -90,6 +90,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
             exit(0)
         }
+        if args.contains("--login-test") {
+            // Zustand des Claude-Logins prüfen (ohne Geheimnisse auszugeben)
+            print("Login:", ClaudeLogin.health())
+            switch ClaudeLogin.accessToken() {
+            case .success: print("Zugang: ok")
+            case .failure(let e): print("Zugang:", e.message)
+            }
+            print("abgelaufen:", ClaudeLogin.expired)
+            ClaudeConnect.shared.refresh()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 4) {
+                let c = ClaudeConnect.shared
+                print("Verbindung:", c.state, "| läuft bald ab:", c.expiresSoon.map { ClaudeConnect.relative($0) } ?? "-")
+                exit(0)
+            }
+            return
+        }
         if args.contains("--update-test") {
             Task { @MainActor in
                 await Updater.shared.check()
@@ -126,7 +142,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Weather.shared.start()
         ClaudeConnect.shared.refresh()
         Updater.shared.checkIfDue()
-        Timer.scheduledTimer(withTimeInterval: 6 * 3600, repeats: true) { _ in Updater.shared.checkIfDue() }
+        Timer.scheduledTimer(withTimeInterval: 6 * 3600, repeats: true) { _ in Updater.shared.checkIfDue(); ClaudeConnect.shared.refresh() }
         if !args.contains("--snapshot-ui") {
             if AppSettings.shared.setupDone {
                 AppMode.apply()

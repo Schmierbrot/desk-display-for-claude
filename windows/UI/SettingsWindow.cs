@@ -435,7 +435,10 @@ public sealed class SettingsWindow : Window
             ClaudeState.Installing => (Lang.Tr("Claude Code wird installiert …"), Lang.Tr("Offizieller Installer von claude.ai – im geöffneten Fenster")),
             ClaudeState.LoggedOut => (Lang.Tr("Nicht angemeldet"), Lang.Tr("Melde dich mit deinem eigenen Claude-Konto an (Pro oder Max).")),
             ClaudeState.LoggingIn => (Lang.Tr("Anmeldung läuft"), Lang.Tr("Melde dich im Browser an. Fragt das Konsolenfenster nach einem Code, füge ihn dort ein.")),
-            ClaudeState.Connected => (c.Plan is { } pl ? Lang.Tr("Verbunden · %@", pl) : Lang.Tr("Verbunden"), Lang.Tr("Sitzungen und Nutzungslimit kommen aus deinem Claude-Code-Login.")),
+            ClaudeState.Connected => (c.Plan is { } pl ? Lang.Tr("Verbunden · %@", pl) : Lang.Tr("Verbunden"),
+                c.ExpiresSoon is { } soon ? Lang.Tr("Der Login läuft %@ ab – melde dich neu an, damit das Limit weiter angezeigt wird.", ClaudeConnect.Relative(soon))
+                                          : Lang.Tr("Sitzungen und Nutzungslimit kommen aus deinem Claude-Code-Login.")),
+            ClaudeState.Expired => (Lang.Tr("Login abgelaufen"), Lang.Tr("Claude verlangt etwa alle 30 Tage eine neue Anmeldung. Bis dahin fehlt das Nutzungslimit.")),
             _ => (c.Error ?? Lang.Tr("Fehler"), Lang.Tr("Bitte erneut versuchen.")),
         };
         Control action = c.State switch
@@ -443,7 +446,9 @@ public sealed class SettingsWindow : Window
             ClaudeState.NotInstalled or ClaudeState.Failed => Look.NeonButton(Lang.Tr("Claude Code installieren"), c.Install),
             ClaudeState.LoggedOut => Look.NeonButton(Lang.Tr("Mit Claude anmelden"), c.Login),
             ClaudeState.LoggingIn => Look.NeonButton(Lang.Tr("Abbrechen"), c.Cancel, prominent: false),
+            ClaudeState.Connected when c.ExpiresSoon != null => Look.NeonButton(Lang.Tr("Neu anmelden"), c.Login),
             ClaudeState.Connected => Look.NeonButton(Lang.Tr("Abmelden"), c.Logout, prominent: false),
+            ClaudeState.Expired => Look.NeonButton(Lang.Tr("Neu anmelden"), c.Login),
             _ => new ProgressBar { IsIndeterminate = true, Width = 80 },
         };
         var circle = new Border { Width = 46, Height = 46, CornerRadius = new CornerRadius(23), Background = Look.B(Look.Accent, 0.22),

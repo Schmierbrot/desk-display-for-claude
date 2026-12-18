@@ -11,6 +11,17 @@ public sealed class Notifier
     DateTime? limitWarnedFor;
     int lastFivePct;
 
+    bool loginWarned;
+
+    /// <summary>Einmal pro Ablauf: Login abgelaufen, das Limit fehlt bis zur neuen Anmeldung</summary>
+    public void LoginExpired(bool expired)
+    {
+        if (!expired) { loginWarned = false; return; }
+        if (loginWarned) return;
+        loginWarned = true;
+        Notify?.Invoke(Lang.Tr("Claude-Login abgelaufen"), Lang.Tr("Claude verlangt etwa alle 30 Tage eine neue Anmeldung. Öffne Claude Display und melde dich neu an – bis dahin fehlt das Nutzungslimit."));
+    }
+
     public void Check(IReadOnlyList<SessionInfo> sessions, Usage? usage)
     {
         var s = AppSettings.Shared;

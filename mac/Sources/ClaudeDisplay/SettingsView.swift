@@ -15,8 +15,15 @@ enum SettingsPage: String, CaseIterable, Identifiable {
     }
 }
 
+/// Welche Seite die Einstellungen zeigen (von außen wählbar, z. B. „Claude“ zum Neu-Anmelden)
+@Observable final class SettingsNav {
+    static let shared = SettingsNav()
+    var page: SettingsPage = .display
+}
+
 struct SettingsView: View {
-    @State private var page: SettingsPage = .display
+    @Bindable private var nav = SettingsNav.shared
+    private var page: SettingsPage { nav.page }
     @Bindable private var settings = AppSettings.shared
     private var updater = Updater.shared
 
@@ -58,7 +65,7 @@ struct SettingsView: View {
             }
             .padding(.horizontal, 12).padding(.top, 14).padding(.bottom, 20)
             ForEach(SettingsPage.allCases) { p in
-                Button { page = p } label: {
+                Button { nav.page = p } label: {
                     HStack(spacing: 10) {
                         Image(systemName: p.icon).frame(width: 18)
                         Text(tr(p.rawValue)).font(DS.font(13, page == p ? .semibold : .regular))
@@ -366,6 +373,7 @@ struct ClaudeConnectView: View {
         case .loggedOut: return tr("Nicht angemeldet")
         case .loggingIn: return tr("Anmeldung läuft")
         case .connected(let plan): return plan.map { tr("Verbunden · %@", "\($0)") } ?? tr("Verbunden")
+        case .expired: return tr("Login abgelaufen")
         case .failed(let m): return m
         }
     }
@@ -374,7 +382,10 @@ struct ClaudeConnectView: View {
         switch claude.state {
         case .notInstalled: return tr("Die App liest Sitzungen und Limit über die offizielle Claude-Code-App. Sie wird mit einem Klick installiert.")
         case .loggedOut: return tr("Melde dich mit deinem eigenen Claude-Konto an (Pro oder Max).")
-        case .connected: return tr("Sitzungen und Nutzungslimit kommen aus deinem Claude-Code-Login.")
+        case .connected:
+            if let d = claude.expiresSoon { return tr("Der Login läuft %@ ab – melde dich neu an, damit das Limit weiter angezeigt wird.", ClaudeConnect.relative(d)) }
+            return tr("Sitzungen und Nutzungslimit kommen aus deinem Claude-Code-Login.")
+        case .expired: return tr("Claude verlangt etwa alle 30 Tage eine neue Anmeldung. Bis dahin fehlt das Nutzungslimit.")
         case .installing: return tr("Offizieller Installer von claude.ai")
         default: return tr("Claude Code")
         }
@@ -385,7 +396,10 @@ struct ClaudeConnectView: View {
         case .notInstalled, .failed: Button(tr("Claude Code installieren")) { claude.install() }.buttonStyle(NeonButtonStyle())
         case .loggedOut: Button(tr("Mit Claude anmelden")) { claude.login() }.buttonStyle(NeonButtonStyle())
         case .loggingIn: Button(tr("Abbrechen")) { claude.cancel() }.buttonStyle(NeonButtonStyle(prominent: false))
-        case .connected: Button(tr("Abmelden")) { claude.logout() }.buttonStyle(NeonButtonStyle(prominent: false))
+        case .connected:
+            if claude.expiresSoon != nil { Button(tr("Neu anmelden")) { claude.login() }.buttonStyle(NeonButtonStyle()) }
+            Button(tr("Abmelden")) { claude.logout() }.buttonStyle(NeonButtonStyle(prominent: false))
+        case .expired: Button(tr("Neu anmelden")) { claude.login() }.buttonStyle(NeonButtonStyle())
         default: ProgressView().controlSize(.small)
         }
     }

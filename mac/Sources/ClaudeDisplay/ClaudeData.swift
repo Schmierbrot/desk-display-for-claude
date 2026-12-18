@@ -369,6 +369,8 @@ final class ClaudeData {
     private var nextFetch = Date.distantPast
     /// Wie oft hintereinander gedrosselt (HTTP 429) – die Wartezeit wächst damit
     private var throttled = 0
+    /// Letzter Fehler – steht nur einmal im Protokoll, nicht alle 30 Sekunden
+    private var lastFailure: String?
 
     /// `fetch`: nur der Rechner, der gerade aufs Display zeichnet, fragt die API ab.
     func usage(live: Bool, fetch: Bool = true) -> Usage? {
@@ -378,6 +380,7 @@ final class ClaudeData {
             switch usageFromAPI() {
             case .ok(let s):
                 throttled = 0
+                lastFailure = nil
                 lastLive = s
                 ClaudeData.saveSample(s)
                 UsageHistory.shared.add(five: s.five.pct, week: s.week.pct)
@@ -390,7 +393,8 @@ final class ClaudeData {
                 if throttled == 1 || throttled % 5 == 0 { Log.write("Limit: Schnittstelle drosselt (429), nächster Versuch in \(Int(wait)) s") }
             case .failed(let why):
                 nextFetch = now.addingTimeInterval(30)
-                Log.write("Limit: \(why)")
+                if why != lastFailure && !why.hasSuffix("pausiert") { Log.write("Limit: \(why)") }
+                lastFailure = why
             }
         }
         guard var s = lastLive, now.timeIntervalSince(s.fetched) < ClaudeData.maxAge else { return nil }
@@ -510,6 +514,40 @@ enum ClaudeLogin {
     /// immer nur einmal gleichzeitig, sonst macht der zweite Versuch den neuen Login ungültig.
     private static let refreshLock = NSRecursiveLock()
 
+    /// Claude verlangt etwa alle 30 Tage eine neue Anmeldung: Bis `refreshTokenExpiresAt`
+    /// lässt sich der Login erneuern, danach nicht mehr – `claude auth status` meldet dann
+    /// trotzdem „angemeldet“. Deshalb merkt sich die App selbst, ob er abgelaufen ist.
+    enum Health: Equatable { case missing, expired, ok(renewUntil: Date?) }
+    private static let stateLock = NSLock()
+    private static var _expired = false
+    static var expired: Bool { stateLock.withLock { _expired } }
+
+    private static func setExpired(_ v: Bool) {
+        let changed = stateLock.withLock { () -> Bool in
+            defer { _expired = v }
+            return _expired != v
+        }
+        guard changed else { return }
+        Log.write(v ? "Claude-Login abgelaufen – neue Anmeldung nötig" : "Claude-Login wieder gültig")
+        DispatchQueue.main.async { ClaudeConnect.shared.loginChanged(expired: v) }
+    }
+
+    /// Nach einer neuen Anmeldung sofort wieder versuchen
+    static func reset() {
+        refreshLock.lock(); defer { refreshLock.unlock() }
+        retryAfter = .distantPast
+    }
+
+    /// Zustand des Logins, ohne ihn zu erneuern
+    static func health() -> Health {
+        guard let o = read()?["claudeAiOauth"] as? [String: Any], o["accessToken"] is String else { return .missing }
+        let now = Date().timeIntervalSince1970
+        let renew = (o["refreshTokenExpiresAt"] as? Double).map { Date(timeIntervalSince1970: $0 / 1000) }
+        if (o["expiresAt"] as? Double ?? 0) / 1000 > now { return .ok(renewUntil: renew) }
+        if let renew, renew.timeIntervalSince1970 < now { return .expired }
+        return expired ? .expired : .ok(renewUntil: renew)
+    }
+
     static func accessToken(force: Bool = false) -> Result<String, LoginError> {
         refreshLock.lock(); defer { refreshLock.unlock() }
         guard var creds = read(), var oauth = creds["claudeAiOauth"] as? [String: Any],
@@ -517,7 +555,13 @@ enum ClaudeLogin {
             return .failure(LoginError(message: "kein Claude-Code-Login im Schlüsselbund (einmal `claude auth login`)"))
         }
         let expiresAt = (oauth["expiresAt"] as? Double ?? 0) / 1000
-        if !force && expiresAt - Date().timeIntervalSince1970 > 300 { return .success(token) }
+        if !force && expiresAt - Date().timeIntervalSince1970 > 300 { setExpired(false); return .success(token) }
+        // Erneuerung nicht mehr möglich (30 Tage nach der Anmeldung): gar nicht erst versuchen
+        if let until = oauth["refreshTokenExpiresAt"] as? Double, until / 1000 < Date().timeIntervalSince1970 {
+            if expiresAt > Date().timeIntervalSince1970 { return .success(token) }
+            setExpired(true)
+            return .failure(LoginError(message: "Login abgelaufen – bitte in Claude Display neu anmelden"))
+        }
         if Date() < retryAfter { return .failure(LoginError(message: "Login abgelaufen, Erneuerung pausiert")) }
 
         // Erneuern
@@ -549,8 +593,9 @@ enum ClaudeLogin {
             retryAfter = Date().addingTimeInterval(http.statusCode == 400 ? 600 : 120)
             let body = String(data: data, encoding: .utf8) ?? ""
             Log.write("Login-Erneuerung fehlgeschlagen: HTTP \(http.statusCode) \(body.prefix(120))")
+            if http.statusCode == 400 { setExpired(true) }
             return .failure(LoginError(message: http.statusCode == 400
-                ? "Login ungültig – bitte `claude auth login` im Terminal" : "Login-Erneuerung: HTTP \(http.statusCode)"))
+                ? "Login abgelaufen – bitte in Claude Display neu anmelden" : "Login-Erneuerung: HTTP \(http.statusCode)"))
         }
         let now = Date().timeIntervalSince1970 * 1000
         oauth["accessToken"] = newToken
@@ -559,6 +604,7 @@ enum ClaudeLogin {
         if let sc = d["scope"] as? String, !sc.isEmpty { oauth["scopes"] = sc.split(separator: " ").map(String.init) }
         if let re = d["refresh_token_expires_in"] as? Double { oauth["refreshTokenExpiresAt"] = Int(now + re * 1000) }
         creds["claudeAiOauth"] = oauth
+        setExpired(false)
         if write(creds) {
             Log.write("Claude-Code-Login erneuert, gültig für \(Int(expiresIn / 60)) min")
         } else {

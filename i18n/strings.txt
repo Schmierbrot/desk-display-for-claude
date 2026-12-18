@@ -59,8 +59,11 @@ Claude Display – Einstellungen
 Claude ist nicht verbunden – ohne Login gibt es kein Nutzungslimit.
 Claude nicht verbunden
 Claude verbinden
+Claude verlangt etwa alle 30 Tage eine neue Anmeldung. Bis dahin fehlt das Nutzungslimit.
+Claude verlangt etwa alle 30 Tage eine neue Anmeldung. Öffne Claude Display und melde dich neu an – bis dahin fehlt das Nutzungslimit.
 Claude wartet auf dich
 Claude-Firmware aufspielen
+Claude-Login abgelaufen
 Cloud-Sitzungen anzeigen
 Code aus dem Browser einfügen
 Consolas, Menlo, monospace
@@ -75,6 +78,9 @@ Dein Display zeigt ab jetzt deine Claude-Code-Sitzungen.
 Dein Schreibtisch-Display für Claude Code: laufende Sitzungen, Fortschritt und dein Nutzungslimit – live.
 Dein SmallTV-Ultra läuft noch mit der Original-Firmware. Für die Live-Anzeige bekommt es unsere Firmware – per WLAN, ohne Kabel.
 Denkt nach …
+Der Claude-Login ist abgelaufen (etwa alle 30 Tage nötig) – ohne ihn fehlt das Nutzungslimit.
+Der Claude-Login läuft %@ ab.
+Der Login läuft %@ ab – melde dich neu an, damit das Limit weiter angezeigt wird.
 Der Ring passt sich der kürzeren Seite an.
 Der Verlauf füllt sich, sobald die App ein paar Mal das Limit gelesen hat.
 Details
@@ -202,6 +208,8 @@ Limits groß
 Linie
 Live-Nutzungslimit
 Live-Nutzungslimit anzeigen
+Login abgelaufen
+Login nötig
 Logo
 Logo und Titel
 Lässt sich später unter Einstellungen → Allgemein ändern.
@@ -229,6 +237,7 @@ Nachts
 Nachts dimmen
 Nachtzeit
 Nebel
+Neu anmelden
 Neue Firmware ohne Klick aufspielen – nur wenn gerade keine Sitzung läuft.
 Neueste
 Neueste: %@
@@ -357,6 +366,9 @@ diesen Rechner
 eigene Uhr
 einen anderen Rechner
 gut
+heute
+in %d Tagen
+morgen
 mäßig
 nicht verfügbar
 schwach

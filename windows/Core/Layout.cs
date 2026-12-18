@@ -440,7 +440,9 @@ public static class Widgets
         if (!available || w == null)
         {
             c.Text(r.Left, b, "–", F(24 * k, 700), Pal.Dim, v: Canvas.V.Baseline);
-            c.Text(r.Right, b, c.Fit(Lang.Tr("nicht verfügbar"), small, r.Width * 0.7f), small, Pal.Dim, Canvas.H.Right, Canvas.V.Baseline);
+            var expired = ClaudeData.LoginExpired;
+            c.Text(r.Right, b, c.Fit(expired ? Lang.Tr("Login nötig") : Lang.Tr("nicht verfügbar"), small, r.Width * 0.7f), small,
+                   expired ? Pal.Warn : Pal.Dim, Canvas.H.Right, Canvas.V.Baseline);
             c.Bar(r.Left, r.Top + 41 * k, r.Right, 5 * k, 0, Pal.Dim);
             return;
         }

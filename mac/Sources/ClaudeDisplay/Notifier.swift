@@ -47,6 +47,17 @@ final class Notifier {
         }
     }
 
+    private var loginWarned = false
+
+    /// Einmal pro Ablauf: Login abgelaufen, das Limit fehlt bis zur neuen Anmeldung
+    func loginExpired() {
+        guard !loginWarned else { return }
+        loginWarned = true
+        post(tr("Claude-Login abgelaufen"), tr("Claude verlangt etwa alle 30 Tage eine neue Anmeldung. Öffne Claude Display und melde dich neu an – bis dahin fehlt das Nutzungslimit."), id: "login")
+    }
+
+    func loginValid() { loginWarned = false }
+
     private func post(_ title: String, _ body: String, id: String) {
         // Ohne Erlaubnis für Systemmitteilungen (nicht signierte App): eigenes Hinweisfenster
         guard authorized, available else { Toast.show(title, body); return }

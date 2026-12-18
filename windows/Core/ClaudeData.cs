@@ -394,6 +394,8 @@ public sealed class ClaudeData
     DateTime nextFetch = DateTime.MinValue;
     /// <summary>Wie oft hintereinander gedrosselt (HTTP 429) – die Wartezeit wächst damit.</summary>
     int throttled;
+    /// <summary>Letzter Fehler – steht nur einmal im Protokoll, nicht alle 30 Sekunden</summary>
+    string? lastFailure;
 
     /// <summary>fetch: nur der Rechner, der gerade aufs Display zeichnet, fragt die API ab.</summary>
     public Usage? GetUsage(bool live, bool fetch = true)
@@ -403,7 +405,7 @@ public sealed class ClaudeData
         if (fetch && now >= nextFetch)
         {
             var (sample, limited, why) = UsageFromApi();
-            if (sample != null) { throttled = 0; lastLive = sample; SaveSample(sample); UsageHistory.Shared.Add(sample.Five.Pct, sample.Week.Pct); nextFetch = now.AddSeconds(60); }
+            if (sample != null) { throttled = 0; lastFailure = null; lastLive = sample; SaveSample(sample); UsageHistory.Shared.Add(sample.Five.Pct, sample.Week.Pct); nextFetch = now.AddSeconds(60); }
             else if (limited)
             {
                 // Gedrosselt: nicht dauernd nachfragen, sonst bleibt die Drosselung bestehen (1, 2, 4, 8, höchstens 10 min)
@@ -412,7 +414,12 @@ public sealed class ClaudeData
                 nextFetch = now.AddSeconds(wait);
                 if (throttled == 1 || throttled % 5 == 0) Log.Write($"Limit: Schnittstelle drosselt (429), nächster Versuch in {(int)wait} s");
             }
-            else { nextFetch = now.AddSeconds(30); Log.Write("Limit: " + why); }
+            else
+            {
+                nextFetch = now.AddSeconds(30);
+                if (why != lastFailure && why?.EndsWith("pausiert") != true) Log.Write("Limit: " + why);
+                lastFailure = why;
+            }
         }
         var best = lastLive;
         if (best == null || now - best.Fetched >= MaxAge) return null;
@@ -455,6 +462,74 @@ public sealed class ClaudeData
     /// <summary>Limit und Cloud-Sitzungen laufen auf verschiedenen Threads – erneuert wird nur einmal gleichzeitig.</summary>
     static readonly object refreshGate = new();
 
+    // Claude verlangt etwa alle 30 Tage eine neue Anmeldung: Bis `refreshTokenExpiresAt` lässt sich der
+    // Login erneuern, danach nicht mehr – `claude auth status` meldet dann trotzdem „angemeldet“.
+    static volatile bool expired;
+    public static bool LoginExpired => expired;
+    /// <summary>true = abgelaufen, false = wieder gültig</summary>
+    public static event Action<bool>? LoginChanged;
+
+    static void SetExpired(bool v)
+    {
+        if (expired == v) return;
+        expired = v;
+        Log.Write(v ? "Claude-Login abgelaufen – neue Anmeldung nötig" : "Claude-Login wieder gültig");
+        LoginChanged?.Invoke(v);
+    }
+
+    /// <summary>Nach einer neuen Anmeldung sofort wieder versuchen</summary>
+    public static void ResetLogin() { lock (refreshGate) refreshRetryAfter = DateTime.MinValue; }
+
+    public enum Health { Missing, Expired, Ok }
+
+    /// <summary>Zustand des Logins, ohne ihn zu erneuern; renewUntil = bis dahin lässt er sich erneuern</summary>
+    public static (Health health, DateTime? renewUntil) LoginHealth()
+    {
+        try
+        {
+            var json = ReadCredentials(out _);
+            if (string.IsNullOrWhiteSpace(json)) return (Health.Missing, null);
+            var oauth = System.Text.Json.Nodes.JsonNode.Parse(json)!["claudeAiOauth"]!;
+            if (oauth["accessToken"] == null) return (Health.Missing, null);
+            var now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+            var access = Millis(oauth["expiresAt"]);
+            var renew = Millis(oauth["refreshTokenExpiresAt"]);
+            DateTime? until = renew > 0 ? DateTimeOffset.FromUnixTimeMilliseconds(renew).UtcDateTime : null;
+            if (access > now) return (Health.Ok, until);
+            if (renew > 0 && renew < now) return (Health.Expired, until);
+            return (expired ? Health.Expired : Health.Ok, until);
+        }
+        catch { return (Health.Missing, null); }
+    }
+
+    /// <summary>Kennzeichen des aktuellen Logins (ändert sich bei jeder Anmeldung oder Erneuerung)</summary>
+    public static string LoginStamp()
+    {
+        try
+        {
+            var oauth = System.Text.Json.Nodes.JsonNode.Parse(ReadCredentials(out _) ?? "")?["claudeAiOauth"];
+            return $"{Millis(oauth?["expiresAt"])}/{Millis(oauth?["refreshTokenExpiresAt"])}";
+        }
+        catch { return ""; }
+    }
+
+    static long Millis(System.Text.Json.Nodes.JsonNode? n) =>
+        double.TryParse(n?.ToString(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var v) ? (long)v : 0;
+
+    static string? ReadCredentials(out bool fromFile)
+    {
+        var file = Path.Combine(Home, ".claude", ".credentials.json");
+        fromFile = File.Exists(file);
+        if (fromFile) return File.ReadAllText(file);
+        if (!OperatingSystem.IsMacOS()) return null;
+        var psi = new ProcessStartInfo("/usr/bin/security") { RedirectStandardOutput = true, RedirectStandardError = true };
+        foreach (var a in new[] { "find-generic-password", "-s", "Claude Code-credentials", "-w" }) psi.ArgumentList.Add(a);
+        using var p = Process.Start(psi)!;
+        var json = p.StandardOutput.ReadToEnd();
+        p.WaitForExit(5000);
+        return json;
+    }
+
     internal static (string? token, string? why) AccessToken(bool force = false)
     {
         lock (refreshGate) return AccessTokenLocked(force);
@@ -465,17 +540,7 @@ public sealed class ClaudeData
         try
         {
             var file = Path.Combine(Home, ".claude", ".credentials.json");
-            string? json = null;
-            bool fromFile = File.Exists(file);
-            if (fromFile) json = File.ReadAllText(file);
-            else if (OperatingSystem.IsMacOS())
-            {
-                var psi = new ProcessStartInfo("/usr/bin/security") { RedirectStandardOutput = true, RedirectStandardError = true };
-                foreach (var a in new[] { "find-generic-password", "-s", "Claude Code-credentials", "-w" }) psi.ArgumentList.Add(a);
-                using var p = Process.Start(psi)!;
-                json = p.StandardOutput.ReadToEnd();
-                p.WaitForExit(5000);
-            }
+            var json = ReadCredentials(out var fromFile);
             if (string.IsNullOrWhiteSpace(json)) return (null, "kein Claude-Code-Login gefunden (einmal in Claude Code anmelden)");
 
             var root = System.Text.Json.Nodes.JsonNode.Parse(json)!.AsObject();
@@ -484,7 +549,18 @@ public sealed class ClaudeData
             double.TryParse(oauth["expiresAt"]?.ToString(), System.Globalization.NumberStyles.Float,
                             System.Globalization.CultureInfo.InvariantCulture, out var expiresAt);
             if (token != null && !force && DateTimeOffset.FromUnixTimeMilliseconds((long)expiresAt) > DateTimeOffset.UtcNow.AddMinutes(5))
+            {
+                SetExpired(false);
                 return (token, null);
+            }
+            // Erneuerung nicht mehr möglich (30 Tage nach der Anmeldung): gar nicht erst versuchen
+            var renewUntil = Millis(oauth["refreshTokenExpiresAt"]);
+            if (renewUntil > 0 && renewUntil < DateTimeOffset.UtcNow.ToUnixTimeMilliseconds())
+            {
+                if (token != null && DateTimeOffset.FromUnixTimeMilliseconds((long)expiresAt) > DateTimeOffset.UtcNow) return (token, null);
+                SetExpired(true);
+                return (null, "Login abgelaufen – bitte in Claude Display neu anmelden");
+            }
 
             // erneuern – nur mit Datei, den macOS-Schlüsselbund beschreibt die Mac-App
             if (!fromFile) return (null, "Claude-Code-Login abgelaufen");
@@ -513,7 +589,8 @@ public sealed class ClaudeData
                 catch { }
                 refreshRetryAfter = DateTime.UtcNow.AddMinutes((int)resp.StatusCode == 400 ? 10 : 2);
                 Log.Write($"Login-Erneuerung fehlgeschlagen: HTTP {(int)resp.StatusCode} {text[..Math.Min(120, text.Length)]}");
-                return (null, (int)resp.StatusCode == 400 ? "Login ungültig – bitte in Claude Code neu anmelden" : $"Login-Erneuerung: HTTP {(int)resp.StatusCode}");
+                if ((int)resp.StatusCode == 400) SetExpired(true);
+                return (null, (int)resp.StatusCode == 400 ? "Login abgelaufen – bitte in Claude Display neu anmelden" : $"Login-Erneuerung: HTTP {(int)resp.StatusCode}");
             }
             var d = JsonDocument.Parse(text).RootElement;
             var now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
@@ -530,6 +607,7 @@ public sealed class ClaudeData
             var tmp = file + ".claude-display.tmp";
             File.WriteAllText(tmp, root.ToJsonString());
             File.Move(tmp, file, true);
+            SetExpired(false);
             Log.Write("Claude-Code-Login erneuert");
             return (newToken, null);
         }

@@ -32,6 +32,15 @@ static class Program
             if (CloudSessions.Shared.Running().Count == 0) Console.WriteLine("keine laufende Cloud-Sitzung");
             return;
         }
+        if (args.Contains("--login-test"))
+        {
+            // Zustand des Claude-Logins prüfen (ohne Geheimnisse auszugeben)
+            Console.WriteLine($"Login: {ClaudeData.LoginHealth()}");
+            var (tok, why) = ClaudeData.AccessToken();
+            Console.WriteLine("Zugang: " + (tok != null ? "ok" : why));
+            Console.WriteLine($"abgelaufen: {ClaudeData.LoginExpired}");
+            return;
+        }
         if (args.Contains("--usage-test")) { Console.WriteLine(new ClaudeData().GetUsage(true)?.ToString() ?? "kein Limit (siehe log.txt)"); return; }
 
         // nur eine Instanz pro Benutzer

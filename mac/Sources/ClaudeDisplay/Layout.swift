@@ -469,8 +469,9 @@ enum Widgets {
         let base = r.minY + 36 * k
         guard let (w, stale) = v else {
             c.text(r.minX, base, "–", roundedFont(24 * k, 700), Palette.dim, v: .baseline)
-            c.text(r.maxX, base, c.fit(tr("nicht verfügbar"), roundedFont(11 * k, 560), r.width * 0.7),
-                   roundedFont(11 * k, 560), Palette.dim, h: .right, v: .baseline)
+            let expired = ClaudeLogin.expired
+            c.text(r.maxX, base, c.fit(expired ? tr("Login nötig") : tr("nicht verfügbar"), roundedFont(11 * k, 560), r.width * 0.7),
+                   roundedFont(11 * k, 560), expired ? Palette.warn : Palette.dim, h: .right, v: .baseline)
             c.bar(r.minX, r.minY + 41 * k, r.maxX, 5 * k, 0, Palette.dim)
             return
         }

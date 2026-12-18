@@ -15,6 +15,8 @@ final class ClaudeConnect {
         case loggedOut
         case loggingIn
         case connected(plan: String?)
+        /// Die CLI hält sich für angemeldet, aber der Login lässt sich nicht mehr erneuern
+        case expired
         case failed(String)
     }
 
@@ -24,6 +26,8 @@ final class ClaudeConnect {
     /// Die CLI wartet auf einen Code aus dem Browser
     private(set) var needsCode = false
     private(set) var loginURL: URL?
+    /// Bis dahin lässt sich der Login erneuern – gesetzt, wenn das in weniger als 3 Tagen ist
+    private(set) var expiresSoon: Date?
 
     @ObservationIgnored private var process: Process?
     @ObservationIgnored private var input: FileHandle?
@@ -41,23 +45,42 @@ final class ClaudeConnect {
     // MARK: Status
 
     func refresh() {
-        state = .checking
+        if process == nil { state = .checking }
         DispatchQueue.global().async {
             let result: State
+            var soon: Date?
             if let cli = Self.cliPath() {
                 let out = Self.run(cli, ["auth", "status"])
                 if let d = out.data(using: .utf8),
                    let j = try? JSONSerialization.jsonObject(with: d) as? [String: Any],
                    j["loggedIn"] as? Bool == true {
-                    result = .connected(plan: (j["subscriptionType"] as? String).map { $0.capitalized })
+                    switch ClaudeLogin.health() {
+                    case .expired: result = .expired
+                    case .ok(let until):
+                        soon = until.flatMap { $0.timeIntervalSinceNow < 3 * 86400 ? $0 : nil }
+                        result = .connected(plan: (j["subscriptionType"] as? String).map { $0.capitalized })
+                    case .missing:   // Login nicht im Schlüsselbund lesbar – wie bisher der CLI glauben
+                        result = .connected(plan: (j["subscriptionType"] as? String).map { $0.capitalized })
+                    }
                 } else {
                     result = .loggedOut
                 }
             } else {
                 result = .notInstalled
             }
-            DispatchQueue.main.async { self.state = result }
+            DispatchQueue.main.async {
+                // eine laufende Anmeldung nicht überschreiben
+                if self.process == nil { self.state = result }
+                self.expiresSoon = soon
+            }
         }
+    }
+
+    /// Vom Login gemeldet, wenn er abläuft oder wieder gültig ist
+    func loginChanged(expired: Bool) {
+        if case .loggingIn = state { return }
+        refresh()
+        if expired { Notifier.shared.loginExpired() } else { Notifier.shared.loginValid() }
     }
 
     // MARK: Installation (offizieller Installer von claude.ai)
@@ -82,6 +105,7 @@ final class ClaudeConnect {
         // über `script` bekommt die CLI ein Terminal, wie bei einer normalen Anmeldung
         start(executable: "/usr/bin/script", ["-q", "/dev/null", cli, "auth", "login"]) { _ in
             self.needsCode = false
+            ClaudeLogin.reset()
             self.refresh()
         }
     }
@@ -106,6 +130,20 @@ final class ClaudeConnect {
             _ = Self.run(cli, ["auth", "logout"])
             DispatchQueue.main.async { self.refresh() }
         }
+    }
+
+    /// „heute“, „morgen“, „in 3 Tagen“
+    static func relative(_ d: Date) -> String {
+        let days = Calendar.current.dateComponents([.day], from: Calendar.current.startOfDay(for: Date()),
+                                                   to: Calendar.current.startOfDay(for: d)).day ?? 0
+        return days <= 0 ? tr("heute") : days == 1 ? tr("morgen") : tr("in %d Tagen", days)
+    }
+
+    /// Neu anmelden und dafür die Claude-Seite der Einstellungen zeigen (dort steht ggf. das Code-Feld)
+    func relogin() {
+        SettingsNav.shared.page = .claude
+        SettingsWindow.show()
+        login()
     }
 
     func openLoginPage() {

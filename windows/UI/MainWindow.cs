@@ -126,7 +126,11 @@ public sealed class MainWindow : Window
 
         banners.Children.Clear();
         var claude = ClaudeConnect.Shared; var up = Updater.Shared;
-        if (!claude.IsConnected && claude.State != ClaudeState.Checking)
+        if (claude.State == ClaudeState.Expired)
+            banners.Children.Add(Banner("◉", Lang.Tr("Der Claude-Login ist abgelaufen (etwa alle 30 Tage nötig) – ohne ihn fehlt das Nutzungslimit."), Lang.Tr("Neu anmelden"), claude.Login));
+        else if (claude.ExpiresSoon is { } soon && claude.IsConnected)
+            banners.Children.Add(Banner("◷", Lang.Tr("Der Claude-Login läuft %@ ab.", ClaudeConnect.Relative(soon)), Lang.Tr("Neu anmelden"), claude.Login));
+        else if (!claude.IsConnected && claude.State != ClaudeState.Checking)
             banners.Children.Add(Banner("◉", Lang.Tr("Claude ist nicht verbunden – ohne Login gibt es kein Nutzungslimit."), Lang.Tr("Verbinden"), openSetup));
         if (string.IsNullOrWhiteSpace(set.Host))
             banners.Children.Add(Banner("▣", Lang.Tr("Noch kein Display eingerichtet."), Lang.Tr("Einrichten"), openSetup));
